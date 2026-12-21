@@ -48,10 +48,17 @@ label.f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .tabs button{flex:1;background:none;border:0;min-height:44px;color:var(--mut);cursor:pointer}
 .tabs button.on{color:var(--g);font-weight:700;box-shadow:inset 0 -2px var(--g)}
 .n{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:flex;background:#fff;border-top:1px solid var(--ln);padding:0 4px env(safe-area-inset-bottom)}
-.n button{flex:1;background:none;border:0;min-height:58px;font-size:11px;color:var(--mut);cursor:pointer}
+.n button{flex:1;background:none;border:0;min-height:58px;padding:0 2px;font-size:10.5px;color:var(--mut);cursor:pointer}
 .n button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px var(--g)}
 .av{width:56px;height:56px;border-radius:50%;background:#E4F1E8;color:var(--gd);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .big{font-size:20px;font-weight:700}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
+thead th{background:#F1F4EC;font-size:12px;color:var(--mut);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+tr.tot td{font-weight:700;background:#F1F4EC}
 #sheet{display:none}#sheet.open{display:block}
 .bk{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
 .pn{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));z-index:21;max-width:560px;margin:0 auto}
@@ -75,12 +82,12 @@ const CFG = {
 const ST_ACTIVE = 'Đang hoạt động', ST_LEFT = 'Đã ra khỏi HTX', ST_STOP = 'Ngừng';
 const LOCKED = [ST_ACTIVE, ST_LEFT, ST_STOP];           // server dựa vào các giá trị này, không cho sửa tên
 const ROLE_LABEL = { QUAN_TRI: 'Quản trị', DOI_TRUONG: 'Đội trưởng', CAN_BO: 'Cán bộ' };
-const NHOMS = [['GIONG','Giống'],['XU_DONG','Xứ đồng'],['DON_VI','Đơn vị'],['GIOI_TINH','Giới tính'],
+const NHOMS = [['GIONG','Giống'],['XU_DONG','Xứ đồng'],['GIOI_TINH','Giới tính'],
   ['TRANG_THAI_XA_VIEN','Trạng thái xã viên'],['TRANG_THAI_RUONG','Trạng thái ruộng đất'],['TRANG_THAI_DOI','Trạng thái đội']];
 const KEYS = { XaVien: 'xv', Doi: 'doi', RuongDat: 'rd', DanhMuc: 'dm' };
 
 const S = { token:'', exp:0, me:null, xv:[], doi:[], rd:[], dm:[], log:null, hist:[], view:{n:'home'},
-  q:'', fDoi:'', fSt:'', fMiss:false, limit:CFG.PAGE, tab:'info', gBy:'xu', gSel:'', nhom:'GIONG', form:null };
+  q:'', fDoi:'', fSt:'', fMiss:false, limit:CFG.PAGE, tab:'info', gBy:'xu', gSel:'', nhom:'GIONG', form:null, stM:'area', stU:'', imp:null };
 
 /* ---------- tiện ích ---------- */
 const $ = s => document.querySelector(s);
@@ -100,7 +107,7 @@ const catRows = n => S.dm.filter(r => r.NHOM === n).sort((a,b) => num(a.THU_TU) 
 const cat = n => catRows(n).filter(r => r.TRANG_THAI !== 'Ngừng dùng').map(r => [r.GIA_TRI, r.GIA_TRI]);
 const initials = n => String(n||'?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
 function sumArea(rows){
-  const m = {}; rows.forEach(r => { const u = r.DON_VI || ''; m[u] = (m[u]||0) + num(r.DIEN_TICH); });
+  const m = {}; rows.forEach(r => { const u = r.DON_VI || 'ha'; m[u] = (m[u]||0) + num(r.DIEN_TICH); });
   const s = Object.keys(m).map(u => vn(m[u]) + (u ? ' ' + u : '')).join(' · ');
   return s || '0';
 }
@@ -195,13 +202,15 @@ function render(){
     case 'member':  h = vMember(); break;
     case 'teams':   h = vTeams(); break;
     case 'fields':  h = vFields(); break;
+    case 'stats':   h = vStats(); break;
+    case 'import':  h = vImport(); break;
     case 'me':      h = vMe(); break;
     case 'catalog': h = vCatalog(); break;
     case 'log':     h = vLog(); break;
     default:        h = vHome();
   }
-  const tabs = [['home','Trang chủ'],['members','Xã viên'],['teams','Đội'],['fields','Ruộng đất'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản']];
-  const act = { member:'members', catalog:'me', log:'me' }[v.n] || v.n;
+  const tabs = [['home','Trang chủ'],['members','Xã viên'],['teams','Đội'],['fields','Ruộng đất'],['stats','Thống kê'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản']];
+  const act = { member:'members', catalog:'me', log:'me', import:'me' }[v.n] || v.n;
   $('#app').innerHTML = h + '<nav class="n" aria-label="Điều hướng">' + tabs.map(t =>
     `<button data-act="tab" data-v="${t[0]}"${t[0] === act ? ' class="on" aria-current="page"' : ''}>${t[1]}</button>`).join('') + '</nav>';
 }
@@ -251,7 +260,7 @@ function listHtml(){
 function vMembers(){
   const stOpts = cat('TRANG_THAI_XA_VIEN').map(o => o[0]);
   if (!stOpts.includes(ST_LEFT)) stOpts.push(ST_LEFT);
-  return hdr('Xã viên', { right: canAddXv() ? '<button class="p" data-act="addXv">+ Thêm</button>' : '' }) + `<div class="b">
+  return hdr('Xã viên', { right: '<div class="r"><button class="o" data-act="export">Xuất Excel</button>' + (canAddXv() ? '<button class="p" data-act="addXv">+ Thêm</button>' : '') + '</div>' }) + `<div class="b">
     <input id="q" type="search" placeholder="Tìm tên, mã, số điện thoại" aria-label="Tìm xã viên" value="${e(S.q)}">
     <div class="g2">
       <select id="fDoi" aria-label="Lọc theo đội"><option value="">Tất cả đội</option>${S.doi.map(d => `<option value="${e(d.ID)}"${S.fDoi === d.ID ? ' selected' : ''}>${e(d.TEN_DOI)}</option>`).join('')}</select>
@@ -278,7 +287,7 @@ function vMember(){
     body = `<div class="m">${act.length} xứ đồng đang canh tác · ${e(sumArea(act))}</div>` +
       (rows.length ? rows.map(r => `<div class="c"${r.TRANG_THAI === ST_STOP ? ' style="opacity:.7"' : ''}>
         <div class="r"><b>${e(r.TEN_XU_DONG)}</b><span class="tag${r.TRANG_THAI === ST_STOP ? ' w' : ''}">${e(r.TRANG_THAI || '—')}</span></div>
-        <div class="m" style="margin-top:4px">${vn(num(r.DIEN_TICH))} ${e(r.DON_VI)} · ${e(r.LOAI_GIONG) || 'chưa có giống'}${r.SO_LUONG_GIONG !== '' ? ' · SL giống ' + vn(num(r.SO_LUONG_GIONG)) : ''} · ${e(doiName(r.DOI_ID))}</div>
+        <div class="m" style="margin-top:4px">${vn(num(r.DIEN_TICH))} ${e(r.DON_VI || 'ha')} · ${e(r.LOAI_GIONG) || 'chưa có giống'}${r.SO_LUONG_GIONG !== '' ? ' · SL giống ' + vn(num(r.SO_LUONG_GIONG)) : ''} · ${e(doiName(r.DOI_ID))}</div>
         ${can ? `<button class="o" style="margin-top:8px" data-act="editRd" data-id="${e(r.ID)}">Sửa</button>` : ''}</div>`).join('') : '<div class="c m">Chưa có ruộng đất.</div>') +
       (can ? `<button class="p" data-act="addRd" data-id="${e(x.ID)}">+ Thêm ruộng đất</button>` : '');
   }
@@ -309,7 +318,7 @@ function vFields(){
   if (S.gSel && groups[S.gSel]) {
     body = `<button class="o" data-act="gsel" data-v="">‹ Tất cả</button><div class="m">${e(S.gSel)}: ${groups[S.gSel].length} dòng · ${e(sumArea(groups[S.gSel]))}</div>` +
       groups[S.gSel].map(r => { const x = xvById(r.XA_VIEN_ID); return `<button class="c card r" ${x ? `data-act="open" data-id="${e(x.ID)}"` : ''}><span><b>${e(x ? x.HO_TEN : r.XA_VIEN_ID)}</b><br>
-        <span class="m">${e(S.gBy === 'xu' ? (r.LOAI_GIONG || 'chưa có giống') : r.TEN_XU_DONG)} · ${e(doiName(r.DOI_ID))}</span></span><span>${vn(num(r.DIEN_TICH))} ${e(r.DON_VI)}</span></button>`; }).join('');
+        <span class="m">${e(S.gBy === 'xu' ? (r.LOAI_GIONG || 'chưa có giống') : r.TEN_XU_DONG)} · ${e(doiName(r.DOI_ID))}</span></span><span>${vn(num(r.DIEN_TICH))} ${e(r.DON_VI || 'ha')}</span></button>`; }).join('');
   } else {
     body = names.length ? names.map(n => `<button class="c card r" data-act="gsel" data-v="${e(n)}"><span><b>${e(n)}</b><br><span class="m">${groups[n].length} dòng</span></span><span>${e(sumArea(groups[n]))}</span></button>`).join('') : '<div class="c m">Chưa có dữ liệu ruộng đất.</div>';
   }
@@ -317,11 +326,50 @@ function vFields(){
     <div class="m">Mỗi dòng là một xã viên ở một xứ đồng. Thêm hoặc sửa ruộng đất trong hồ sơ từng xã viên.</div></div>`;
 }
 
+/* ---------- Thống kê ---------- */
+function vStats(){
+  const rd = S.rd.filter(r => r.TRANG_THAI !== ST_STOP);
+  const act = S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE);
+  const dois = S.doi.filter(d => d.TRANG_THAI !== ST_STOP || rd.some(r => r.DOI_ID === d.ID) || act.some(x => x.DOI_ID === d.ID));
+  const ids = dois.map(d => d.ID);
+  const cols = dois.map(d => ({ id:d.ID, name:d.TEN_DOI }));
+  if (rd.some(r => !ids.includes(r.DOI_ID))) cols.push({ id:'', name:'Chưa gán đội' });
+  const inCol = (r, c) => c.id ? r.DOI_ID === c.id : !ids.includes(r.DOI_ID);
+  const gname = r => r.LOAI_GIONG || '(chưa có giống)';
+  const area = rows => rows.length ? sumArea(rows) : '—';
+  const th = t => `<th scope="col">${e(t)}</th>`;
+  const t1 = cols.map(c => { const rs = rd.filter(r => inCol(r, c));
+    return `<tr><td>${e(c.name)}</td><td>${c.id ? vn(act.filter(x => x.DOI_ID === c.id).length) : '—'}</td><td>${e(area(rs))}</td><td>${new Set(rs.map(gname)).size}</td></tr>`; }).join('');
+  const tot1 = `<tr class="tot"><td>Toàn HTX</td><td>${vn(act.length)}</td><td>${e(area(rd))}</td><td>${new Set(rd.map(gname)).size}</td></tr>`;
+  const units = [...new Set(rd.map(r => r.DON_VI || 'ha'))];
+  const val = rows => S.stM === 'qty'
+    ? (rows.length ? vn(rows.reduce((t, r) => t + num(r.SO_LUONG_GIONG), 0)) : '—')
+    : area(S.stU ? rows.filter(r => (r.DON_VI || 'ha') === S.stU) : rows);
+  const gnames = [...new Set(rd.map(gname))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const t2 = gnames.map(g => { const rs = rd.filter(r => gname(r) === g);
+    return `<tr><td>${e(g)}</td>${cols.map(c => `<td>${e(val(rs.filter(r => inCol(r, c))))}</td>`).join('')}<td><b>${e(val(rs))}</b></td></tr>`; }).join('');
+  const tot2 = `<tr class="tot"><td>Tổng</td>${cols.map(c => `<td>${e(val(rd.filter(r => inCol(r, c))))}</td>`).join('')}<td>${e(val(rd))}</td></tr>`;
+  return hdr('Thống kê') + `<div class="b">
+    <div class="g2">
+      <div class="c"><div class="m">Xã viên đang hoạt động</div><div class="big">${vn(act.length)}</div></div>
+      <div class="c"><div class="m">Số đội</div><div class="big">${vn(S.doi.filter(d => d.TRANG_THAI !== ST_STOP).length)}</div></div>
+      <div class="c"><div class="m">Tổng diện tích</div><div class="big" style="font-size:16px">${e(area(rd))}</div></div>
+      <div class="c"><div class="m">Số loại giống</div><div class="big">${gnames.length}</div></div>
+    </div>
+    <div class="m" style="font-weight:600">Theo đội</div>
+    <div class="tw" role="region" aria-label="Thống kê theo đội" tabindex="0"><table><thead><tr>${th('Đội')}${th('Xã viên')}${th('Diện tích')}${th('Loại giống')}</tr></thead><tbody>${t1}${tot1}</tbody></table></div>
+    <div class="m" style="font-weight:600">Giống theo đội và toàn HTX</div>
+    <div class="tabs"><button class="${S.stM === 'area' ? 'on' : ''}" data-act="stm" data-v="area">Diện tích</button><button class="${S.stM === 'qty' ? 'on' : ''}" data-act="stm" data-v="qty">Số lượng giống</button></div>
+    ${S.stM === 'area' && units.length > 1 ? `<select id="stU" aria-label="Lọc theo đơn vị diện tích"><option value="">Tất cả đơn vị</option>${units.map(u => `<option${S.stU === u ? ' selected' : ''}>${e(u)}</option>`).join('')}</select>` : ''}
+    ${gnames.length ? `<div class="tw" role="region" aria-label="Thống kê giống theo đội" tabindex="0"><table><thead><tr>${th('Giống')}${cols.map(c => th(c.name)).join('')}${th('Toàn HTX')}</tr></thead><tbody>${t2}${tot2}</tbody></table></div>` : '<div class="c m">Chưa có dữ liệu ruộng đất.</div>'}
+    <div class="m" style="line-height:1.5">Diện tích tính theo ha, theo đội làm ruộng (cột Đội làm), không tính ruộng đang ở trạng thái "Ngừng".</div></div>`;
+}
+
 /* ---------- Tài khoản / Quản trị ---------- */
 function vMe(){
   return hdr(isAdmin() ? 'Quản trị' : 'Tài khoản') + `<div class="b">
     <div class="c"><b>${e(S.me.name)}</b><div class="m">${e(S.me.email)}</div><div style="margin-top:8px"><span class="tag">${e(ROLE_LABEL[S.me.role])}</span>${S.me.doiId ? ' <span class="tag">' + e(doiName(S.me.doiId)) + '</span>' : ''}</div></div>
-    ${isAdmin() ? '<button class="o" style="min-height:56px;text-align:left" data-act="openCat">Danh mục (giống, xứ đồng, trạng thái…)</button><button class="o" style="min-height:56px;text-align:left" data-act="openLog">Nhật ký thao tác</button><div class="m">Quản lý tài khoản và phân quyền: sửa trực tiếp sheet TaiKhoan trong Google Sheet.</div>' : ''}
+    ${isAdmin() ? '<button class="o" style="min-height:56px;text-align:left" data-act="openCat">Danh mục (giống, xứ đồng, trạng thái…)</button><button class="o" style="min-height:56px;text-align:left" data-act="openImport">Nhập từ Excel</button><button class="o" style="min-height:56px;text-align:left" data-act="openLog">Nhật ký thao tác</button><div class="m">Quản lý tài khoản và phân quyền: sửa trực tiếp sheet TaiKhoan trong Google Sheet.</div>' : ''}
     <button class="o" data-act="refresh">Tải lại dữ liệu</button>
     <button class="o er" data-act="logout">Đăng xuất</button></div>`;
 }
@@ -390,9 +438,211 @@ function rdFields(){
   return [{ k:'TEN_XU_DONG', label:'Xứ đồng', t:'select', o:cat('XU_DONG'), req:1 },
     { k:'DOI_ID', label:'Đội làm', t:'select', o:S.doi.map(d => [d.ID, d.TEN_DOI]) },
     { k:'LOAI_GIONG', label:'Loại giống', t:'select', o:cat('GIONG') }, { k:'SO_LUONG_GIONG', label:'Số lượng giống', t:'number' },
-    { k:'DIEN_TICH', label:'Diện tích', t:'number', req:1 }, { k:'DON_VI', label:'Đơn vị diện tích', t:'select', o:cat('DON_VI'), req:1 },
+    { k:'DIEN_TICH', label:'Diện tích (ha)', t:'number', req:1 },
     { k:'CHIEU_DAI', label:'Chiều dài (tham khảo)', t:'number' }, { k:'CHIEU_RONG', label:'Chiều rộng (tham khảo)', t:'number' },
     { k:'TRANG_THAI', label:'Trạng thái', t:'select', o:cat('TRANG_THAI_RUONG'), req:1 }, { k:'GHI_CHU', label:'Ghi chú', t:'textarea' }];
+}
+
+/* ---------- Xuất Excel ---------- */
+function loadScript(src){
+  return new Promise((ok, no) => {
+    if (window.ExcelJS) return ok();
+    const t = document.createElement('script'); t.src = src; t.onload = ok;
+    t.onerror = () => no(new Error('Không tải được thư viện xuất Excel. Kiểm tra mạng rồi thử lại.'));
+    document.head.appendChild(t);
+  });
+}
+const EXPORT_HEAD = ['STT','Họ và tên','CCCD','Điện thoại','Đội','Thôn','Tên xứ đồng','Diện tích (ha)','Chiều rộng (m)','Chiều dài (m)','Cơ cấu giống','Số lượng giống'];
+// Mỗi xã viên: dòng đầu có đủ thông tin, các xứ đồng tiếp theo chỉ điền cột ruộng đất (giống mẫu Excel của HTX)
+function exportRows(members){
+  const out = [], n = v => (v === '' || v == null ? null : num(v));
+  members.forEach((x, k) => {
+    const rs = S.rd.filter(r => r.XA_VIEN_ID === x.ID && r.TRANG_THAI !== ST_STOP);
+    (rs.length ? rs : [null]).forEach((r, i) => out.push([
+      i ? null : k + 1, i ? null : x.HO_TEN, i ? null : (x.CCCD ? String(x.CCCD) : null), i ? null : (x.SO_DIEN_THOAI ? String(x.SO_DIEN_THOAI) : null),
+      i ? null : doiName(x.DOI_ID), i ? null : (x.DIA_CHI || null),
+      r ? (r.TEN_XU_DONG || null) : null, r ? n(r.DIEN_TICH) : null, r ? n(r.CHIEU_RONG) : null, r ? n(r.CHIEU_DAI) : null,
+      r ? (r.LOAI_GIONG || null) : null, r ? n(r.SO_LUONG_GIONG) : null]));
+  });
+  return out;
+}
+async function exportXlsx(){
+  const members = filtered();
+  if (!members.length) { toast('Không có xã viên để xuất', 1); return; }
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Xã viên');
+  ws.columns = [6, 26, 16, 14, 9, 18, 24, 14, 14, 14, 16, 16].map(w => ({ width:w }));
+  ws.getColumn(3).numFmt = '@'; ws.getColumn(4).numFmt = '@';
+  ws.addRow(EXPORT_HEAD);
+  exportRows(members).forEach(r => ws.addRow(r));
+  const thin = { style:'thin', color:{ argb:'FFC9D2C4' } };
+  ws.eachRow((row, i) => row.eachCell(c => {
+    c.border = { top:thin, bottom:thin, left:thin, right:thin };
+    if (i === 1) { c.font = { bold:true, color:{ argb:'FFFFFFFF' } }; c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF2E7D4F' } }; c.alignment = { vertical:'middle', wrapText:true }; }
+  }));
+  ws.views = [{ state:'frozen', ySplit:1 }];
+  ws.autoFilter = { from:'A1', to:'L1' };
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const d = new Date(), pad = v => String(v).padStart(2, '0');
+  const name = 'HTX_An_Xuan_xa_vien' + (S.fDoi ? '_' + norm(doiName(S.fDoi)).replace(/[^a-z0-9]+/g, '_') : '') + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.xlsx';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast('Đã xuất ' + vn(members.length) + ' xã viên');
+}
+
+/* ---------- Nhập từ Excel ---------- */
+const EXCELJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+const canon = v => String(v == null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase();
+const clean = v => String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+const HMAP = { stt:['stt'], name:['ho va ten','ho ten'], cccd:['cccd','can cuoc','cmnd'], phone:['dien thoai','so dien thoai','sdt'],
+  doi:['doi'], thon:['thon','dia chi'], xu:['ten xu dong','xu dong'], dt:['dien tich'], rong:['chieu rong'], dai:['chieu dai'],
+  giong:['co cau giong','loai giong','giong'], sl:['so luong giong'] };
+function cellText(c){
+  let v = c && c.value;
+  if (v == null || v instanceof Date) return '';
+  if (typeof v === 'object') {
+    if (v.richText) return v.richText.map(t => t.text).join('').trim();
+    if (v.result !== undefined) v = v.result; else if (v.text !== undefined) v = v.text; else return '';
+  }
+  return typeof v === 'number' ? v : String(v).trim();
+}
+function pnum(v){
+  if (v === '' || v == null) return { v:null };
+  if (typeof v === 'number') return { v };
+  const t = String(v).replace(/\s/g, '').replace(',', '.'), n = Number(t);
+  return t !== '' && isFinite(n) ? { v:n } : { bad:true };
+}
+const impKey = m => String(m.CCCD || '').trim() ? 'c:' + String(m.CCCD).trim() : 'n:' + canon(m.HO_TEN) + '|' + String(m.SO_DIEN_THOAI || '').trim();
+function impPaint(){ const b = $('#impBox'); if (b) b.innerHTML = impHtml(); }
+
+async function importFile(file){
+  if (!file) return;
+  S.imp = { busy:'Đang đọc file…' }; impPaint();
+  try {
+    await loadScript(EXCELJS_URL);
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+    const ws = wb.worksheets[0]; if (!ws) throw new Error('File không có sheet nào');
+    let hr = 0, col = {};
+    for (let r = 1; r <= Math.min(ws.rowCount, 15) && !hr; r++) {
+      const cols = {};
+      ws.getRow(r).eachCell({ includeEmpty:false }, (c, i) => {
+        const h = norm(cellText(c));
+        Object.keys(HMAP).forEach(k => { if (cols[k] == null && HMAP[k].some(a => h === a || (a.length > 3 && h.startsWith(a)))) cols[k] = i; });
+      });
+      if (cols.name != null && cols.xu != null) { hr = r; col = cols; }
+    }
+    if (!hr) throw new Error('Không tìm thấy dòng tiêu đề có cột "Họ và tên" và "Tên xứ đồng". Hãy dùng đúng cấu trúc file xuất từ app (bấm "Tải file mẫu").');
+    const members = [], issues = []; let cur = null;
+    for (let r = hr + 1; r <= ws.rowCount; r++) {
+      const row = ws.getRow(r), v = {};
+      Object.keys(col).forEach(k => { v[k] = cellText(row.getCell(col[k])); });
+      const has = k => v[k] !== '' && v[k] != null;
+      if (!Object.keys(col).some(has)) continue;
+      const name = clean(v.name);
+      if (name) {
+        cur = { row:r, HO_TEN:name, DOI_TEN:clean(v.doi), DIA_CHI:clean(v.thon), rd:[], skip:'',
+          CCCD: typeof v.cccd === 'number' ? String(v.cccd).padStart(12, '0') : clean(v.cccd),
+          SO_DIEN_THOAI: typeof v.phone === 'number' ? String(v.phone).padStart(10, '0') : clean(v.phone) };
+        members.push(cur);
+        if (!cur.DOI_TEN) { cur.skip = 'Thiếu đội'; issues.push({ lv:'err', msg:`Dòng ${r} (${name}): thiếu đội, bỏ qua xã viên này` }); }
+        if (!cur.CCCD) issues.push({ lv:'warn', msg:`Dòng ${r} (${name}): thiếu CCCD` });
+        else if (!/^\d{12}$/.test(cur.CCCD)) issues.push({ lv:'warn', msg:`Dòng ${r} (${name}): CCCD "${cur.CCCD}" không đủ 12 chữ số` });
+        if (cur.SO_DIEN_THOAI && !/^0\d{9}$/.test(cur.SO_DIEN_THOAI)) issues.push({ lv:'warn', msg:`Dòng ${r} (${name}): số điện thoại "${cur.SO_DIEN_THOAI}" bất thường` });
+      }
+      if (['xu', 'dt', 'rong', 'dai', 'giong', 'sl'].some(has)) {
+        if (!cur) { issues.push({ lv:'err', msg:`Dòng ${r}: có ruộng đất nhưng chưa thuộc xã viên nào, bỏ qua dòng` }); continue; }
+        const xu = clean(v.xu), dt = pnum(v.dt), rong = pnum(v.rong), dai = pnum(v.dai), sl = pnum(v.sl);
+        if (!xu) { issues.push({ lv:'err', msg:`Dòng ${r} (${cur.HO_TEN}): thiếu tên xứ đồng, bỏ qua dòng ruộng này` }); continue; }
+        if (dt.bad || rong.bad || dai.bad || sl.bad) { issues.push({ lv:'err', msg:`Dòng ${r} (${cur.HO_TEN}): có ô số không hợp lệ, bỏ qua dòng ruộng này` }); continue; }
+        if (dt.v == null) issues.push({ lv:'warn', msg:`Dòng ${r} (${cur.HO_TEN}): xứ đồng ${xu} chưa có diện tích` });
+        cur.rd.push({ TEN_XU_DONG:xu, DIEN_TICH:dt.v, CHIEU_RONG:rong.v, CHIEU_DAI:dai.v, LOAI_GIONG:clean(v.giong), SO_LUONG_GIONG:sl.v });
+      }
+    }
+    const existing = new Set(S.xv.map(impKey)), inFile = new Set();
+    members.forEach(m => {
+      if (m.skip) return;
+      const k = impKey(m);
+      if (existing.has(k)) m.skip = 'Đã có trong hệ thống'; else if (inFile.has(k)) m.skip = 'Trùng trong file'; else inFile.add(k);
+    });
+    const ok = members.filter(m => !m.skip);
+    const fresh = (names, known) => { const seen = new Set(known.map(canon)), out = new Map(); names.forEach(n => { const c = canon(n); if (c && !seen.has(c) && !out.has(c)) out.set(c, clean(n)); }); return [...out.values()]; };
+    const rds = [].concat(...ok.map(m => m.rd));
+    S.imp = { fileName:file.name, members, issues, ok,
+      newDoi: fresh(ok.map(m => m.DOI_TEN), S.doi.map(d => d.TEN_DOI)),
+      newXu: fresh(rds.map(r => r.TEN_XU_DONG), catRows('XU_DONG').map(r => r.GIA_TRI)),
+      newGiong: fresh(rds.map(r => r.LOAI_GIONG), catRows('GIONG').map(r => r.GIA_TRI)),
+      rdCount: rds.length };
+  } catch (err) { S.imp = { error:err.message }; }
+  impPaint();
+}
+function impHtml(){
+  const I = S.imp, cnt = (a, f) => a.filter(f).length;
+  if (I && I.busy) return `<div class="c m" role="status">${e(I.busy)}</div>`;
+  if (I && I.run) return `<div class="c" role="status"><b>Đang nhập…</b><div class="m">${vn(I.run.done)} / ${vn(I.run.total)} xã viên. Đừng đóng trang cho đến khi xong.</div></div>`;
+  if (I && I.result) {
+    const R = I.result;
+    return `<div class="c"><b>${I.error ? 'Nhập bị dừng giữa chừng' : 'Đã nhập xong'}</b>
+      <div class="kv"><span class="m">Xã viên đã thêm</span><span>${vn(R.added)}</span></div>
+      <div class="kv"><span class="m">Ruộng đất đã thêm</span><span>${vn(R.rd)}</span></div>
+      <div class="kv"><span class="m">Bỏ qua</span><span>${vn(R.skipped.length)}</span></div>
+      <div class="kv"><span class="m">Đội mới</span><span>${e(R.newDoi.join(', ')) || '—'}</span></div>
+      <div class="kv"><span class="m">Xứ đồng mới</span><span>${vn(R.newCat.XU_DONG.length)}</span></div>
+      <div class="kv"><span class="m">Giống mới</span><span>${vn(R.newCat.GIONG.length)}</span></div></div>
+      ${I.error ? `<p class="er" role="alert" style="margin:0">${e(I.error)}. Bạn có thể chọn lại file và nhập tiếp: người đã nhập sẽ được bỏ qua, không bị trùng.</p>` : ''}
+      <button class="p" data-act="impReset">Xong</button>`;
+  }
+  if (I && I.members) {
+    const sk = r => cnt(I.members, m => m.skip === r), errN = cnt(I.issues, i => i.lv === 'err'), warnN = cnt(I.issues, i => i.lv === 'warn');
+    const list = (t, a) => a.length ? `<details class="c"><summary>${t} (${a.length})</summary><div class="m" style="margin-top:8px;line-height:1.6">${a.slice(0, 40).map(x => e(x)).join('<br>')}${a.length > 40 ? '<br>…' : ''}</div></details>` : '';
+    return `<div class="c"><b>${e(I.fileName)}</b>
+      <div class="kv"><span class="m">Xã viên đọc được</span><span>${vn(I.members.length)}</span></div>
+      <div class="kv"><span class="m">Sẽ nhập mới</span><span><b>${vn(I.ok.length)}</b></span></div>
+      <div class="kv"><span class="m">Bỏ qua: đã có trong hệ thống</span><span>${vn(sk('Đã có trong hệ thống'))}</span></div>
+      <div class="kv"><span class="m">Bỏ qua: trùng trong file</span><span>${vn(sk('Trùng trong file'))}</span></div>
+      <div class="kv"><span class="m">Bỏ qua: thiếu đội</span><span>${vn(sk('Thiếu đội'))}</span></div>
+      <div class="kv"><span class="m">Dòng ruộng đất sẽ nhập</span><span>${vn(I.rdCount)}</span></div>
+      <div class="kv"><span class="m">Lỗi / cảnh báo</span><span>${errN} / ${warnN}</span></div></div>
+      ${list('Đội mới sẽ tạo', I.newDoi)}${list('Xứ đồng mới sẽ thêm vào danh mục', I.newXu)}${list('Giống mới sẽ thêm vào danh mục', I.newGiong)}
+      ${list('Chi tiết lỗi và cảnh báo', I.issues.map(i => (i.lv === 'err' ? 'Lỗi: ' : 'Cảnh báo: ') + i.msg))}
+      ${I.ok.length ? `<button class="p" data-act="impRun">Nhập ${vn(I.ok.length)} xã viên</button>` : '<div class="c m">Không có xã viên mới để nhập.</div>'}
+      <button class="o" data-act="impReset">Chọn file khác</button>`;
+  }
+  return `${I && I.error ? `<p class="er" role="alert" style="margin:0">${e(I.error)}</p>` : ''}
+    <div class="c m" style="line-height:1.6">File Excel (.xlsx) cần có 12 cột như file xuất từ app: STT, Họ và tên, CCCD, Điện thoại, Đội, Thôn, Tên xứ đồng, Diện tích (ha), Chiều rộng (m), Chiều dài (m), Cơ cấu giống, Số lượng giống. Mỗi xã viên điền thông tin ở dòng đầu, các xứ đồng tiếp theo của người đó để trống cột thông tin xã viên.<br>Xã viên đã có (trùng CCCD) được bỏ qua nên nhập lại file không bị trùng. Đội, xứ đồng, giống chưa có sẽ được tự thêm. Cột Thôn lưu vào Địa chỉ.</div>
+    <button class="o" data-act="impTemplate">Tải file mẫu</button>
+    <label class="f"><span>Chọn file .xlsx</span><input id="impFile" type="file" accept=".xlsx"></label>`;
+}
+function vImport(){ return hdr('Nhập từ Excel', { back:1 }) + `<div class="b"><div id="impBox" class="b" style="padding:0">${impHtml()}</div></div>`; }
+async function runImport(){
+  const ok = S.imp.ok.map(m => ({ HO_TEN:m.HO_TEN, CCCD:m.CCCD, SO_DIEN_THOAI:m.SO_DIEN_THOAI, DOI_TEN:m.DOI_TEN, DIA_CHI:m.DIA_CHI, rd:m.rd }));
+  const agg = { added:0, rd:0, skipped:[], newDoi:[], newCat:{ GIONG:[], XU_DONG:[] } }, total = ok.length; let error = '';
+  S.imp = { run:{ done:0, total } }; impPaint();
+  try {
+    for (let i = 0; i < total; i += 50) {
+      const r = await api('import', { members: ok.slice(i, i + 50) });
+      agg.added += r.added; agg.rd += r.rd; agg.skipped = agg.skipped.concat(r.skipped); agg.newDoi = agg.newDoi.concat(r.newDoi);
+      agg.newCat.GIONG = agg.newCat.GIONG.concat(r.newCat.GIONG); agg.newCat.XU_DONG = agg.newCat.XU_DONG.concat(r.newCat.XU_DONG);
+      S.imp = { run:{ done:Math.min(i + 50, total), total } }; impPaint();
+    }
+  } catch (err) { error = err.message; }
+  try { await reload(); } catch (x) {}
+  S.imp = { result:agg, error }; impPaint();
+}
+async function impTemplate(){
+  await loadScript(EXCELJS_URL);
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Xã viên');
+  ws.columns = [6, 26, 16, 14, 9, 18, 24, 14, 14, 14, 16, 16].map(w => ({ width:w }));
+  ws.getColumn(3).numFmt = '@'; ws.getColumn(4).numFmt = '@';
+  ws.addRow(EXPORT_HEAD);
+  ws.addRow([1, 'NGUYỄN VĂN A', '046000000001', '0900000001', 'Đội 1', 'An Xuân Tây', 'ĐẤT 1 BÀU SEN', 0.5, 10, 50, 'HG12', 30]);
+  ws.addRow([null, null, null, null, null, null, 'ĐẤT 2 ĐỒNG CẠN', 0.21, null, null, 'HG244', 50]);
+  ws.addRow([2, 'TRẦN THỊ B', '046000000002', '0900000002', 'Đội 3', 'An Xuân Đông', 'XUÂN TUÝ', 0.33, null, null, 'JO2', 60]);
+  ws.getRow(1).eachCell(c => { c.font = { bold:true, color:{ argb:'FFFFFFFF' } }; c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF2E7D4F' } }; });
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'HTX_An_Xuan_mau_nhap_xa_vien.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 /* ---------- hành động ---------- */
@@ -408,6 +658,16 @@ const ACT = {
   missList(){ S.fDoi = ''; S.fSt = ''; S.fMiss = true; S.q = ''; go({ n:'members' }); },
   toTeam(d){ S.fDoi = d.id; S.fSt = ''; S.fMiss = false; S.q = ''; S.tab = 'info'; go({ n:'members' }); },
   gby(d){ S.gBy = d.v; S.gSel = ''; render(); },
+  stm(d){ S.stM = d.v; render(); },
+  openImport(){ S.imp = null; go({ n:'import' }); },
+  impReset(){ S.imp = null; impPaint(); },
+  impRun(){ runImport(); },
+  async impTemplate(){ try { await impTemplate(); } catch (err) { toast(err.message, 1); } },
+  async export(d, btn){
+    btn.disabled = true; const t = btn.textContent; btn.textContent = 'Đang xuất…';
+    try { await exportXlsx(); } catch (err) { toast(err.message, 1); }
+    btn.disabled = false; btn.textContent = t;
+  },
   gsel(d){ S.gSel = d.v; render(); window.scrollTo(0,0); },
   openCat(){ go({ n:'catalog' }); },
   openLog(){ S.log = null; go({ n:'log' }); api('list', { table:'NhatKy' }).then(r => { S.log = r; if (S.view.n === 'log') render(); }).catch(err => toast(err.message, 1)); },
@@ -433,9 +693,9 @@ const ACT = {
     catch (err) { toast(err.message, 1); }
   },
   addRd(d){
-    const x = xvById(d.id), v = { DOI_ID:x.DOI_ID, DON_VI:(cat('DON_VI')[0] || [''])[0], TRANG_THAI:(cat('TRANG_THAI_RUONG')[0] || [''])[0] };
+    const x = xvById(d.id), v = { DOI_ID:x.DOI_ID, TRANG_THAI:(cat('TRANG_THAI_RUONG')[0] || [''])[0] };
     form('Thêm ruộng đất cho ' + x.HO_TEN, rdFields(), v, async all => {
-      await api('create', { table:'RuongDat', data:Object.assign({ XA_VIEN_ID:x.ID }, all) }); await reload('RuongDat'); S.tab = 'rd'; render(); toast('Đã thêm ruộng đất');
+      await api('create', { table:'RuongDat', data:Object.assign({ XA_VIEN_ID:x.ID, DON_VI:'ha' }, all) }); await reload('RuongDat'); S.tab = 'rd'; render(); toast('Đã thêm ruộng đất');
     });
   },
   editRd(d){
@@ -470,7 +730,9 @@ document.addEventListener('input', ev => { if (ev.target.id === 'q') { S.q = ev.
 document.addEventListener('change', ev => {
   const id = ev.target.id;
   if (id === 'fDoi') S.fDoi = ev.target.value; else if (id === 'fSt') S.fSt = ev.target.value; else if (id === 'fMiss') S.fMiss = ev.target.checked;
-  else if (id === 'nhomSel') { S.nhom = ev.target.value; render(); return; } else return;
+  else if (id === 'nhomSel') { S.nhom = ev.target.value; render(); return; }
+  else if (id === 'stU') { S.stU = ev.target.value; render(); return; }
+  else if (id === 'impFile') { importFile(ev.target.files[0]); return; } else return;
   S.limit = CFG.PAGE; $('#mlist').innerHTML = listHtml();
 });
 
