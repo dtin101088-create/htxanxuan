@@ -77,11 +77,12 @@ tr.tot td{font-weight:700;background:#F1F4EC}
 const CFG = {
   CLIENT_ID: '311024266838-jlh1qk4j0df4357tlbkrbj72e7j6gqhh.apps.googleusercontent.com',
   API: 'https://script.google.com/macros/s/AKfycbxQvkY-P3zbRf3UOyB_A99VYRljF4PyIfN0ytFW0XhZ5Vl9A-dlkZJP_x16QfMWuspT/exec',
-  PAGE: 40
+  PAGE: 40,
+  GUEST: true     // true: người chưa đăng nhập vào thẳng app ở chế độ khách (chỉ xem tab Xã viên); false: bắt buộc đăng nhập
 };
 const ST_ACTIVE = 'Đang hoạt động', ST_LEFT = 'Đã ra khỏi HTX', ST_STOP = 'Ngừng';
 const LOCKED = [ST_ACTIVE, ST_LEFT, ST_STOP];           // server dựa vào các giá trị này, không cho sửa tên
-const ROLE_LABEL = { QUAN_TRI: 'Quản trị', DOI_TRUONG: 'Đội trưởng', CAN_BO: 'Cán bộ' };
+const ROLE_LABEL = { QUAN_TRI: 'Quản trị', DOI_TRUONG: 'Đội trưởng', CAN_BO: 'Cán bộ', KHACH: 'Khách' };
 const NHOMS = [['GIONG','Giống'],['XU_DONG','Xứ đồng'],['GIOI_TINH','Giới tính'],
   ['TRANG_THAI_XA_VIEN','Trạng thái xã viên'],['TRANG_THAI_RUONG','Trạng thái ruộng đất'],['TRANG_THAI_DOI','Trạng thái đội']];
 const KEYS = { XaVien: 'xv', Doi: 'doi', RuongDat: 'rd', DanhMuc: 'dm' };
@@ -97,6 +98,7 @@ const vn = n => new Intl.NumberFormat('vi-VN').format(n);
 const fdate = v => /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4) : (v || '');
 const norm = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const isAdmin = () => S.me.role === 'QUAN_TRI';
+const isGuest = () => !!S.me && S.me.role === 'KHACH';
 const isLeader = () => S.me.role === 'DOI_TRUONG';
 const canEditXv = x => isAdmin() || (isLeader() && String(x.DOI_ID) === S.me.doiId);
 const canAddXv = () => isAdmin() || (isLeader() && !!S.me.doiId);
@@ -163,12 +165,32 @@ function showLogin(msg){
     <p class="m" style="font-size:14px;margin:0">HTX NN An Xuân. Đăng nhập bằng tài khoản Google đã được cấp quyền.</p>
     ${msg ? '<p class="er" style="margin:0" role="alert">' + e(msg) + '</p>' : ''}
     <div id="gbtn"></div>
-    <p class="m" style="margin:0">Chỉ tài khoản có trong danh sách Quản trị, Đội trưởng hoặc Cán bộ mới truy cập được.</p></div>`;
+    <p class="m" style="margin:0">Chỉ tài khoản có trong danh sách Quản trị, Đội trưởng hoặc Cán bộ mới đăng nhập được.</p>${CFG.GUEST ? '<button class="o" data-act="guest">Xem danh sách xã viên (không cần đăng nhập)</button>' : ''}</div>`;
   if (gReady) drawBtn();
 }
 function logout(){
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
-  S.hist = []; S.view = { n:'home' }; showLogin();
+  S.hist = []; S.view = { n:'home' }; S.token = ''; localStorage.removeItem('htx_tok');
+  if (CFG.GUEST) startGuest(); else showLogin();
+}
+
+/* ---------- chế độ khách ---------- */
+async function startGuest(){
+  closeSheet();
+  S.token = ''; S.me = { role:'KHACH', name:'Khách', email:'', doiId:'' };
+  S.rd = []; S.dm = []; S.hist = []; S.q = ''; S.fDoi = ''; S.fSt = ''; S.fMiss = false; S.limit = CFG.PAGE;
+  $('#app').innerHTML = '<div class="ctr"><p class="m" style="font-size:14px" role="status">Đang tải danh sách…</p></div>';
+  try {
+    let j;
+    try { j = await (await fetch(CFG.API, { method:'POST', body: JSON.stringify({ action:'guestList' }) })).json(); }
+    catch (x) { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
+    if (!j.ok) throw new Error(j.error);
+    S.xv = j.data.xv.sort((a, b) => String(a.HO_TEN).localeCompare(String(b.HO_TEN), 'vi')); S.doi = j.data.doi;
+    S.view = { n:'members' }; render();
+  } catch (err) {
+    $('#app').innerHTML = `<div class="ctr"><p class="er" role="alert">${e(err.message)}</p>
+      <button class="p" data-act="guest">Thử lại</button><button class="o" data-act="tab" data-v="login">Đăng nhập</button></div>`;
+  }
 }
 
 /* ---------- khởi động ---------- */
@@ -196,6 +218,7 @@ function back(){ S.view = S.hist.pop() || { n:'home' }; render(); }
 window.addEventListener('popstate', () => { if (S.me) back(); });
 
 function render(){
+  if (isGuest() && !['members', 'member'].includes(S.view.n)) S.view = { n:'members' };
   const v = S.view; let h;
   switch (v.n) {
     case 'members': h = vMembers(); break;
@@ -209,7 +232,7 @@ function render(){
     case 'log':     h = vLog(); break;
     default:        h = vHome();
   }
-  const tabs = [['home','Trang chủ'],['members','Xã viên'],['teams','Đội'],['fields','Ruộng đất'],['stats','Thống kê'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản']];
+  const tabs = isGuest() ? [['members','Xã viên'],['login','Đăng nhập']] : [['home','Trang chủ'],['members','Xã viên'],['teams','Đội'],['fields','Ruộng đất'],['stats','Thống kê'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản']];
   const act = { member:'members', catalog:'me', log:'me', import:'me' }[v.n] || v.n;
   $('#app').innerHTML = h + '<nav class="n" aria-label="Điều hướng">' + tabs.map(t =>
     `<button data-act="tab" data-v="${t[0]}"${t[0] === act ? ' class="on" aria-current="page"' : ''}>${t[1]}</button>`).join('') + '</nav>';
@@ -244,7 +267,7 @@ function filtered(){
   return S.xv.filter(x =>
     (S.fSt ? x.TRANG_THAI === S.fSt : x.TRANG_THAI !== ST_LEFT) &&
     (!S.fDoi || x.DOI_ID === S.fDoi) && (!S.fMiss || missing(x)) &&
-    (!q || norm(x.HO_TEN + ' ' + x.ID + ' ' + x.SO_DIEN_THOAI).includes(q)));
+    (!q || norm(x.HO_TEN + ' ' + x.ID + ' ' + (x.SO_DIEN_THOAI || '')).includes(q)));
 }
 function listHtml(){
   const rows = filtered(), show = rows.slice(0, S.limit);
@@ -254,19 +277,19 @@ function listHtml(){
       <span><b>${e(x.HO_TEN)}</b><br><span class="m">${e(x.ID)} · ${e(doiName(x.DOI_ID))}${x.SO_DIEN_THOAI ? ' · ' + e(x.SO_DIEN_THOAI) : ''}</span></span>
       <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
         <span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI || '—')}</span>
-        ${x.TRANG_THAI !== ST_LEFT && missing(x) ? '<span class="tag w">Thiếu hồ sơ</span>' : ''}</span></button>`).join('')
+        ${!isGuest() && x.TRANG_THAI !== ST_LEFT && missing(x) ? '<span class="tag w">Thiếu hồ sơ</span>' : ''}</span></button>`).join('')
     + (rows.length > show.length ? `<button class="o" data-act="more">Xem thêm (${vn(rows.length - show.length)})</button>` : '');
 }
 function vMembers(){
-  const stOpts = cat('TRANG_THAI_XA_VIEN').map(o => o[0]);
-  if (!stOpts.includes(ST_LEFT)) stOpts.push(ST_LEFT);
-  return hdr('Xã viên', { right: '<div class="r"><button class="o" data-act="export">Xuất Excel</button>' + (canAddXv() ? '<button class="p" data-act="addXv">+ Thêm</button>' : '') + '</div>' }) + `<div class="b">
-    <input id="q" type="search" placeholder="Tìm tên, mã, số điện thoại" aria-label="Tìm xã viên" value="${e(S.q)}">
+  const stOpts = [...new Set(cat('TRANG_THAI_XA_VIEN').map(o => o[0]).concat(S.xv.map(x => x.TRANG_THAI).filter(Boolean)))];
+  if (!isGuest() && !stOpts.includes(ST_LEFT)) stOpts.push(ST_LEFT);
+  return hdr('Xã viên', { right: isGuest() ? '' : '<div class="r"><button class="o" data-act="export">Xuất Excel</button>' + (canAddXv() ? '<button class="p" data-act="addXv">+ Thêm</button>' : '') + '</div>' }) + `<div class="b">
+    <input id="q" type="search" placeholder="${isGuest() ? 'Tìm tên, mã xã viên' : 'Tìm tên, mã, số điện thoại'}" aria-label="Tìm xã viên" value="${e(S.q)}">
     <div class="g2">
       <select id="fDoi" aria-label="Lọc theo đội"><option value="">Tất cả đội</option>${S.doi.map(d => `<option value="${e(d.ID)}"${S.fDoi === d.ID ? ' selected' : ''}>${e(d.TEN_DOI)}</option>`).join('')}</select>
       <select id="fSt" aria-label="Lọc theo trạng thái"><option value="">Đang theo dõi</option>${stOpts.map(s => `<option${S.fSt === s ? ' selected' : ''}>${e(s)}</option>`).join('')}</select>
     </div>
-    <label class="r" style="justify-content:flex-start;gap:10px;min-height:44px"><input id="fMiss" type="checkbox" style="width:22px;min-height:22px"${S.fMiss ? ' checked' : ''}> Chỉ hiện hồ sơ còn thiếu</label>
+    <label class="r" style="${isGuest() ? 'display:none;' : ''}justify-content:flex-start;gap:10px;min-height:44px"><input id="fMiss" type="checkbox" style="width:22px;min-height:22px"${S.fMiss ? ' checked' : ''}> Chỉ hiện hồ sơ còn thiếu</label>
     <div id="mlist" class="b" style="padding:0">${listHtml()}</div></div>`;
 }
 
@@ -274,6 +297,11 @@ function vMembers(){
 function vMember(){
   const x = xvById(S.view.id);
   if (!x) return hdr('Không tìm thấy', { back:1 });
+  if (isGuest()) return hdr(x.HO_TEN, { back:1 }) + `<div class="b">
+    <div class="c r" style="justify-content:flex-start;gap:14px"><div class="av">${e(initials(x.HO_TEN))}</div><div><b>${e(x.HO_TEN)}</b><div class="m">${e(x.ID)}</div></div></div>
+    <div class="c"><div class="kv"><span class="m">Đội</span><span>${e(doiName(x.DOI_ID))}</span></div>
+      <div class="kv"><span class="m">Trạng thái</span><span>${e(x.TRANG_THAI) || '—'}</span></div></div>
+    <div class="m">Đăng nhập để xem thêm thông tin.</div></div>`;
   const can = canEditXv(x), rows = S.rd.filter(r => r.XA_VIEN_ID === x.ID);
   const kv = (l, v) => `<div class="kv"><span class="m">${l}</span><span>${e(v) || '—'}</span></div>`;
   let body;
@@ -467,6 +495,7 @@ function exportRows(members){
   return out;
 }
 async function exportXlsx(){
+  if (!S.token || isGuest()) throw new Error('Cần đăng nhập để xuất Excel');
   const members = filtered();
   if (!members.length) { toast('Không có xã viên để xuất', 1); return; }
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
@@ -657,6 +686,7 @@ function statsData(){
     sum: (rows, k) => Math.round(rows.reduce((t, r) => t + num(r[k]), 0) * 10000) / 10000 };
 }
 async function exportStats(){
+  if (!S.token || isGuest()) throw new Error('Cần đăng nhập để xuất Excel');
   const { rd, act, cols, inCol, gname, sum } = statsData();
   if (!rd.length && !act.length) { toast('Chưa có dữ liệu để xuất', 1); return; }
   await loadScript(EXCELJS_URL);
@@ -701,7 +731,7 @@ async function exportStats(){
 
 /* ---------- hành động ---------- */
 const ACT = {
-  tab(d){ S.hist = []; S.q = ''; S.limit = CFG.PAGE; S.gSel = ''; if (d.v === 'members') { S.fDoi = ''; S.fSt = ''; S.fMiss = false; } S.view = { n:d.v }; render(); window.scrollTo(0,0); },
+  tab(d){ if (d.v === 'login') { showLogin(); return; } if (isGuest() && d.v !== 'members') return; S.hist = []; S.q = ''; S.limit = CFG.PAGE; S.gSel = ''; if (d.v === 'members') { S.fDoi = ''; S.fSt = ''; S.fMiss = false; } S.view = { n:d.v }; render(); window.scrollTo(0,0); },
   back(){ history.back(); },
   close(){ closeSheet(); },
   retry(){ boot(); },
@@ -722,6 +752,7 @@ const ACT = {
   impReset(){ S.imp = null; impPaint(); },
   impRun(){ runImport(); },
   async impTemplate(){ try { await impTemplate(); } catch (err) { toast(err.message, 1); } },
+  guest(){ startGuest(); },
   async export(d, btn){
     btn.disabled = true; const t = btn.textContent; btn.textContent = 'Đang xuất…';
     try { await exportXlsx(); } catch (err) { toast(err.message, 1); }
@@ -800,7 +831,7 @@ window.addEventListener('load', () => {
   initGoogle();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let sv = null; try { sv = JSON.parse(localStorage.getItem('htx_tok') || 'null'); } catch (x) {}
-  if (sv && sv.exp > Date.now() + 60000) { S.token = sv.t; S.exp = sv.exp; boot(); } else showLogin();
+  if (sv && sv.exp > Date.now() + 60000) { S.token = sv.t; S.exp = sv.exp; boot(); } else if (CFG.GUEST) startGuest(); else showLogin();
 });
 </script>
 </body>
