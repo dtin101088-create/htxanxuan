@@ -80,8 +80,8 @@ const CFG = {
   PAGE: 40,
   GUEST: true     // true: người chưa đăng nhập vào thẳng app ở chế độ khách (chỉ xem tab Xã viên); false: bắt buộc đăng nhập
 };
-const ST_ACTIVE = 'Đang hoạt động', ST_LEFT = 'Đã ra khỏi HTX', ST_STOP = 'Ngừng';
-const LOCKED = [ST_ACTIVE, ST_LEFT, ST_STOP];           // server dựa vào các giá trị này, không cho sửa tên
+const ST_ACTIVE = 'Đang hoạt động', ST_LEFT = 'Đã ra khỏi HTX', ST_STOP = 'Ngừng', ST_RD_ACTIVE = 'Đang canh tác';
+const LOCKED = [ST_ACTIVE, ST_LEFT, ST_STOP, ST_RD_ACTIVE];           // server dựa vào các giá trị này, không cho sửa tên
 const ROLE_LABEL = { QUAN_TRI: 'Quản trị', DOI_TRUONG: 'Đội trưởng', CAN_BO: 'Cán bộ', KHACH: 'Khách' };
 const NHOMS = [['GIONG','Giống'],['XU_DONG','Xứ đồng'],['GIOI_TINH','Giới tính'],
   ['TRANG_THAI_XA_VIEN','Trạng thái xã viên'],['TRANG_THAI_RUONG','Trạng thái ruộng đất'],['TRANG_THAI_DOI','Trạng thái đội']];
@@ -110,7 +110,11 @@ function rdDoi(r){   // đội của xã viên sở hữu dòng ruộng đất: 
   const d = _xvDoi[r.XA_VIEN_ID];
   return d !== undefined && d !== '' ? d : (r.DOI_ID || '');
 }
-const rdWork = r => r.DOI_ID || rdDoi(r);   // đội làm ruộng (dùng cho diện tích)
+// Dòng ruộng đất được đưa vào thống kê: xã viên đang hoạt động và ruộng đất đang canh tác
+function statRd(){
+  const ok = new Set(S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE).map(x => x.ID));
+  return S.rd.filter(r => r.TRANG_THAI === ST_RD_ACTIVE && ok.has(r.XA_VIEN_ID));
+}
 function rdLabel(r){ const m = rdDoi(r), w = r.DOI_ID; return w && w !== m ? doiName(m) + ' · làm ruộng ' + doiName(w) : doiName(m); }
 const missing = x => !x.SO_DIEN_THOAI || !x.CCCD || !x.DIA_CHI || !x.NGAY_SINH;
 const catRows = n => S.dm.filter(r => r.NHOM === n).sort((a,b) => num(a.THU_TU) - num(b.THU_TU));
@@ -257,9 +261,9 @@ function vHome(){
     <div class="g3">
       <div class="c"><div class="m">Xã viên</div><div class="big">${vn(active)}</div></div>
       <div class="c"><div class="m">Đội</div><div class="big">${vn(teams)}</div></div>
-      <div class="c"><div class="m">Xứ đồng</div><div class="big">${vn(new Set(S.rd.map(r => r.TEN_XU_DONG).filter(Boolean)).size)}</div></div>
+      <div class="c"><div class="m">Xứ đồng</div><div class="big">${vn(new Set(statRd().map(r => r.TEN_XU_DONG).filter(Boolean)).size)}</div></div>
     </div>
-    <div class="c"><div class="m">Tổng diện tích đang canh tác</div><div class="big">${e(sumArea(S.rd.filter(r => r.TRANG_THAI !== ST_STOP)))}</div></div>
+    <div class="c"><div class="m">Tổng diện tích đang canh tác</div><div class="big">${e(sumArea(statRd()))}</div></div>
     <div class="m" style="font-weight:600">Lối tắt</div>
     <div class="g2">
       ${canAddXv() ? '<button class="o" style="min-height:56px" data-act="addXv">Thêm xã viên</button>' : ''}
@@ -334,7 +338,7 @@ function vMember(){
 function vTeams(){
   return hdr('Đội') + '<div class="b">' + (S.doi.length ? S.doi.map(d => {
     const n = S.xv.filter(x => x.DOI_ID === d.ID && x.TRANG_THAI === ST_ACTIVE).length;
-    const area = sumArea(S.rd.filter(r => rdWork(r) === d.ID && r.TRANG_THAI !== ST_STOP));
+    const area = sumArea(statRd().filter(r => rdDoi(r) === d.ID));
     return `<button class="c card r" data-act="toTeam" data-id="${e(d.ID)}"><span><b>${e(d.TEN_DOI)}</b><br>
       <span class="m">Đội trưởng: ${e(d.DOI_TRUONG) || '—'}${d.SO_DIEN_THOAI ? ' · ' + e(d.SO_DIEN_THOAI) : ''}</span><br><span class="m">${n} xã viên · ${e(area)}</span></span>
       ${d.TRANG_THAI === ST_STOP ? '<span class="tag w">Ngừng</span>' : ''}</button>`;
@@ -343,7 +347,7 @@ function vTeams(){
 
 /* ---------- Ruộng đất (thống kê) ---------- */
 function vFields(){
-  const rows = S.rd.filter(r => r.TRANG_THAI !== ST_STOP), key = S.gBy === 'xu' ? 'TEN_XU_DONG' : 'LOAI_GIONG';
+  const rows = statRd(), key = S.gBy === 'xu' ? 'TEN_XU_DONG' : 'LOAI_GIONG';
   const groups = {}; rows.forEach(r => { const k = r[key] || '(chưa có)'; (groups[k] = groups[k] || []).push(r); });
   const names = Object.keys(groups).sort((a,b) => a.localeCompare(b, 'vi'));
   let body;
@@ -360,19 +364,18 @@ function vFields(){
 
 /* ---------- Thống kê ---------- */
 function vStats(){
-  const rd = S.rd.filter(r => r.TRANG_THAI !== ST_STOP);
+  const rd = statRd();
   const act = S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE);
-  const dois = S.doi.filter(d => d.TRANG_THAI !== ST_STOP || rd.some(r => rdDoi(r) === d.ID || rdWork(r) === d.ID) || act.some(x => x.DOI_ID === d.ID));
+  const dois = S.doi.filter(d => d.TRANG_THAI !== ST_STOP || rd.some(r => rdDoi(r) === d.ID) || act.some(x => x.DOI_ID === d.ID));
   const ids = dois.map(d => d.ID);
   const cols = dois.map(d => ({ id:d.ID, name:d.TEN_DOI }));
-  if (rd.some(r => !ids.includes(rdDoi(r)) || !ids.includes(rdWork(r)))) cols.push({ id:'', name:'Chưa gán đội' });
-  const inCol = (r, c) => c.id ? rdDoi(r) === c.id : !ids.includes(rdDoi(r));          // theo đội của xã viên (giống)
-  const inColW = (r, c) => c.id ? rdWork(r) === c.id : !ids.includes(rdWork(r));       // theo đội làm ruộng (diện tích)
+  if (rd.some(r => !ids.includes(rdDoi(r)))) cols.push({ id:'', name:'Chưa gán đội' });
+  const inCol = (r, c) => c.id ? rdDoi(r) === c.id : !ids.includes(rdDoi(r));
   const gname = r => r.LOAI_GIONG || '(chưa có giống)';
   const area = rows => rows.length ? sumArea(rows) : '—';
   const th = t => `<th scope="col">${e(t)}</th>`;
-  const t1 = cols.map(c => { const rs = rd.filter(r => inCol(r, c)), rw = rd.filter(r => inColW(r, c));
-    return `<tr><td>${e(c.name)}</td><td>${c.id ? vn(act.filter(x => x.DOI_ID === c.id).length) : '—'}</td><td>${e(area(rw))}</td><td>${new Set(rs.map(gname)).size}</td></tr>`; }).join('');
+  const t1 = cols.map(c => { const rs = rd.filter(r => inCol(r, c));
+    return `<tr><td>${e(c.name)}</td><td>${c.id ? vn(act.filter(x => x.DOI_ID === c.id).length) : '—'}</td><td>${e(area(rs))}</td><td>${new Set(rs.map(gname)).size}</td></tr>`; }).join('');
   const tot1 = `<tr class="tot"><td>Toàn HTX</td><td>${vn(act.length)}</td><td>${e(area(rd))}</td><td>${new Set(rd.map(gname)).size}</td></tr>`;
   const units = [...new Set(rd.map(r => r.DON_VI || 'ha'))];
   const val = rows => S.stM === 'qty'
@@ -395,7 +398,7 @@ function vStats(){
     <div class="tabs"><button class="${S.stM === 'area' ? 'on' : ''}" data-act="stm" data-v="area">Diện tích</button><button class="${S.stM === 'qty' ? 'on' : ''}" data-act="stm" data-v="qty">Số lượng giống</button></div>
     ${S.stM === 'area' && units.length > 1 ? `<select id="stU" aria-label="Lọc theo đơn vị diện tích"><option value="">Tất cả đơn vị</option>${units.map(u => `<option${S.stU === u ? ' selected' : ''}>${e(u)}</option>`).join('')}</select>` : ''}
     ${gnames.length ? `<div class="tw" role="region" aria-label="Thống kê giống theo đội" tabindex="0"><table><thead><tr>${th('Giống')}${cols.map(c => th(c.name)).join('')}${th('Toàn HTX')}</tr></thead><tbody>${t2}${tot2}</tbody></table></div>` : '<div class="c m">Chưa có dữ liệu ruộng đất.</div>'}
-    <div class="m" style="line-height:1.5">Diện tích (ha) tính theo đội làm ruộng; giống và số lượng giống tính theo đội của xã viên (đội đăng ký giống). Không tính ruộng đang ở trạng thái "Ngừng".</div></div>`;
+    <div class="m" style="line-height:1.5">Chỉ thống kê xã viên đang hoạt động và ruộng đất đang canh tác. Diện tích, giống và số lượng giống đều tính theo đội của xã viên.</div></div>`;
 }
 
 /* ---------- Tài khoản / Quản trị ---------- */
@@ -681,19 +684,18 @@ async function impTemplate(){
 
 /* ---------- Xuất Excel: thống kê ---------- */
 function statsData(){
-  const rd = S.rd.filter(r => r.TRANG_THAI !== ST_STOP), act = S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE);
-  const dois = S.doi.filter(d => d.TRANG_THAI !== ST_STOP || rd.some(r => rdDoi(r) === d.ID || rdWork(r) === d.ID) || act.some(x => x.DOI_ID === d.ID));
+  const rd = statRd(), act = S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE);
+  const dois = S.doi.filter(d => d.TRANG_THAI !== ST_STOP || rd.some(r => rdDoi(r) === d.ID) || act.some(x => x.DOI_ID === d.ID));
   const ids = dois.map(d => d.ID), cols = dois.map(d => ({ id:d.ID, name:d.TEN_DOI }));
-  if (rd.some(r => !ids.includes(rdDoi(r)) || !ids.includes(rdWork(r)))) cols.push({ id:'', name:'Chưa gán đội' });
+  if (rd.some(r => !ids.includes(rdDoi(r)))) cols.push({ id:'', name:'Chưa gán đội' });
   return { rd, act, cols,
     inCol: (r, c) => c.id ? rdDoi(r) === c.id : !ids.includes(rdDoi(r)),
-    inColW: (r, c) => c.id ? rdWork(r) === c.id : !ids.includes(rdWork(r)),
     gname: r => r.LOAI_GIONG || '(chưa có giống)',
     sum: (rows, k) => Math.round(rows.reduce((t, r) => t + num(r[k]), 0) * 10000) / 10000 };
 }
 async function exportStats(){
   if (!S.token || isGuest()) throw new Error('Cần đăng nhập để xuất Excel');
-  const { rd, act, cols, inCol, inColW, gname, sum } = statsData();
+  const { rd, act, cols, inCol, gname, sum } = statsData();
   if (!rd.length && !act.length) { toast('Chưa có dữ liệu để xuất', 1); return; }
   await loadScript(EXCELJS_URL);
   const wb = new ExcelJS.Workbook(), thin = { style:'thin', color:{ argb:'FFC9D2C4' } };
@@ -711,12 +713,12 @@ async function exportStats(){
   };
   const AREA = '#,##0.0###', CNT = '#,##0';
   const t1 = cols.map(c => { const rs = rd.filter(r => inCol(r, c));
-    return [c.name, c.id ? act.filter(x => x.DOI_ID === c.id).length : null, sum(rd.filter(r => inColW(r, c)), 'DIEN_TICH'), new Set(rs.map(gname)).size]; });
+    return [c.name, c.id ? act.filter(x => x.DOI_ID === c.id).length : null, sum(rs, 'DIEN_TICH'), new Set(rs.map(gname)).size]; });
   t1.push(['Toàn HTX', act.length, sum(rd, 'DIEN_TICH'), new Set(rd.map(gname)).size]);
   const ws1 = mk('Theo đội', ['Đội', 'Số xã viên', 'Diện tích (ha)', 'Số loại giống'], t1, [null, CNT, AREA, CNT]);
   const d = new Date(), pad = v => String(v).padStart(2, '0'), nonHa = rd.filter(r => r.DON_VI && r.DON_VI !== 'ha').length;
   ws1.addRow([]);
-  ws1.addRow(['Diện tích (ha) tính theo đội làm ruộng; giống và số lượng giống tính theo đội của xã viên (đội đăng ký giống). Không tính ruộng đang ở trạng thái "Ngừng". Xuất ngày ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + '.' + (nonHa ? ' Lưu ý: ' + nonHa + ' dòng ruộng đất ghi đơn vị khác ha vẫn được cộng như ha.' : '')]).font = { italic:true, color:{ argb:'FF5C6B60' } };
+  ws1.addRow(['Chỉ thống kê xã viên đang hoạt động và ruộng đất đang canh tác. Diện tích, giống và số lượng giống đều tính theo đội của xã viên. Xuất ngày ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + '.' + (nonHa ? ' Lưu ý: ' + nonHa + ' dòng ruộng đất ghi đơn vị khác ha vẫn được cộng như ha.' : '')]).font = { italic:true, color:{ argb:'FF5C6B60' } };
   const gnames = [...new Set(rd.map(gname))].sort((a, b) => a.localeCompare(b, 'vi')), head = ['Giống'].concat(cols.map(c => c.name), ['Toàn HTX']);
   const matrix = (k, fmt) => {
     const rows = gnames.map(g => { const rs = rd.filter(r => gname(r) === g);
