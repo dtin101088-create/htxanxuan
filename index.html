@@ -12,60 +12,96 @@
 <link rel="icon" href="icon-192.png">
 <title>HTX NN An Xuân</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Lora:wght@600&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--g:#2E7D4F;--gd:#1F5C38;--bg:#F6F7F2;--ink:#1B2A1F;--mut:#5C6B60;--ln:#E1E6DC;--wr:#7A5200;--er:#B3261E}
+:root{--g:#2E7D4F;--gd:#1F5C38;--gl:#E6F1EA;--goldl:#FBF1D9;--bg:#F5F4EC;--ink:#1B2A1F;--mut:#5C6B60;--ln:#E6E4D8;--wr:#7A5200;--er:#B3261E;--sh:0 1px 2px rgba(27,42,31,.06),0 6px 18px rgba(27,42,31,.05)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
-#app{max-width:560px;margin:0 auto;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
-h1{font-size:20px;margin:0;font-weight:700}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 0 calc(94px + env(safe-area-inset-bottom))}
+h1,.big{font-family:'Lora','Be Vietnam Pro',Georgia,serif}
+h1{font-size:22px;margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.25}
 a{color:var(--gd)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #7DB892;outline-offset:2px}
-.h{padding:20px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.h{padding:calc(env(safe-area-inset-top) + 20px) 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.h h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .b{padding:0 20px;display:flex;flex-direction:column;gap:12px}
-.c{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px}
+.c{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:16px;box-shadow:var(--sh)}
+.c.m{box-shadow:none;background:#FBFAF5}
 .m{color:var(--mut);font-size:12px}
 .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.p,.o{min-height:44px;border-radius:12px;padding:0 16px;font-weight:600;font-size:14px;cursor:pointer}
-.p{background:var(--g);color:#fff;border:0}
-.o{background:#fff;border:1px solid #C9D2C4}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sec{font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.p,.o{min-height:46px;border-radius:14px;padding:0 18px;font-weight:600;font-size:14px;cursor:pointer;transition:transform .1s,background .15s,box-shadow .15s}
+.p{background:var(--g);color:#fff;border:0;box-shadow:0 2px 8px rgba(46,125,79,.3)}
+.p:active{transform:translateY(1px);background:var(--gd)}
 .p:disabled{opacity:.6;cursor:default}
+.o{background:#fff;border:1px solid #D5D9CB;color:var(--ink)}
+.o:active{background:var(--gl)}
+.ib{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--ln);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:var(--sh);color:var(--ink)}
 .er{color:var(--er)}
-.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:#E4F1E8;color:var(--gd);white-space:nowrap}
-.tag.w{background:#FBEFD5;color:var(--wr)}
-input,select,textarea{width:100%;min-height:44px;border:1px solid #C9D2C4;border-radius:12px;padding:8px 14px;background:#fff;font-size:16px}
+.tag{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--gl);color:var(--gd);white-space:nowrap}
+.tag.w{background:var(--goldl);color:var(--wr)}
+input,select,textarea{width:100%;min-height:46px;border:1px solid #D5D9CB;border-radius:14px;padding:10px 14px;background:#fff;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(46,125,79,.18)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--g)}
+input[type=search]{padding-left:44px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235C6B60' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E") no-repeat 15px center}
 textarea{min-height:76px}
-label.f{display:block;margin-bottom:10px}
-label.f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
-.card{cursor:pointer;text-align:left;width:100%;font:inherit}
-.kv{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--ln)}
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:600}
+.hint{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.card{cursor:pointer;text-align:left;width:100%;font:inherit;transition:transform .12s}
+.card:active{transform:scale(.99)}
+.card.r{gap:12px}
+.chev{color:#A5AEA6;flex:none;display:inline-flex}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--ln)}
 .kv:last-child{border:0}.kv span:last-child{text-align:right;word-break:break-word}
-.tabs{display:flex;border-bottom:1px solid var(--ln)}
-.tabs button{flex:1;background:none;border:0;min-height:44px;color:var(--mut);cursor:pointer}
-.tabs button.on{color:var(--g);font-weight:700;box-shadow:inset 0 -2px var(--g)}
-.n{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:flex;background:#fff;border-top:1px solid var(--ln);padding:0 4px env(safe-area-inset-bottom)}
-.n button{flex:1;background:none;border:0;min-height:58px;padding:0 2px;font-size:10.5px;color:var(--mut);cursor:pointer}
-.n button.on{color:var(--g);font-weight:700;box-shadow:inset 0 2px var(--g)}
-.av{width:56px;height:56px;border-radius:50%;background:#E4F1E8;color:var(--gd);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
-.big{font-size:20px;font-weight:700}
-.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:14px;background:#fff}
+.tabs{display:flex;background:#ECEADF;border-radius:14px;padding:4px;gap:4px}
+.tabs button{flex:1;background:none;border:0;min-height:40px;border-radius:11px;color:var(--mut);cursor:pointer;font-weight:600}
+.tabs button.on{background:#fff;color:var(--gd);box-shadow:0 1px 3px rgba(27,42,31,.14)}
+.n{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:flex;gap:2px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);border-top:1px solid var(--ln);border-radius:20px 20px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(27,42,31,.06);z-index:10}
+.n button{flex:1;background:none;border:0;min-height:52px;font-size:10.5px;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;padding:0 2px}
+.n button.on{color:var(--gd);font-weight:700;background:var(--gl)}
+.av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+.av.lg{width:64px;height:64px;font-size:20px}
+.ic{width:38px;height:38px;border-radius:12px;background:var(--gl);color:var(--gd);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ic.gold{background:var(--goldl);color:var(--wr)}
+.big{font-size:22px;font-weight:600;line-height:1.2}
+.st{display:flex;flex-direction:column;gap:2px;padding:14px 12px}
+.st .ic{margin-bottom:6px}
+.tile{display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;min-height:62px;padding:10px 12px;line-height:1.3}
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(155deg,var(--gd) 0%,var(--g) 100%);padding:calc(env(safe-area-inset-top) + 24px) 20px 64px;border-radius:0 0 30px 30px}
+.hero::after{content:"";position:absolute;right:-34px;top:-34px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero h1{color:#fff;font-size:24px}
+.hero .m{color:rgba(255,255,255,.92)}
+.hero .tag{background:rgba(255,255,255,.2);color:#fff}
+.wv{position:absolute;left:0;right:0;bottom:0;width:100%;height:56px;pointer-events:none}
+.pull{margin-top:-38px;position:relative;z-index:2}
+.login{min-height:100vh;display:flex;flex-direction:column}
+.lh{padding:calc(env(safe-area-inset-top) + 56px) 28px 80px;border-radius:0 0 36px 36px}
+.logo{width:60px;height:60px;border-radius:18px;background:#fff;color:var(--gd);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;position:relative;z-index:1;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.lh h1,.lh .m{position:relative;z-index:1}
+.lb{padding:28px 24px;display:flex;flex-direction:column;gap:16px;max-width:420px;width:100%;margin:0 auto}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:18px;background:#fff;box-shadow:var(--sh)}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:10px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th,td{padding:11px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}
 thead th{background:#F1F4EC;font-size:12px;color:var(--mut);font-weight:600}
 tbody tr:last-child td{border-bottom:0}
 tr.tot td{font-weight:700;background:#F1F4EC}
+details.c summary{cursor:pointer;font-weight:600}
 #sheet{display:none}#sheet.open{display:block}
-.bk{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
-.pn{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));z-index:21;max-width:560px;margin:0 auto}
-#toast{position:fixed;left:16px;right:16px;bottom:90px;margin:0 auto;max-width:420px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.bk{position:fixed;inset:0;background:rgba(20,32,24,.45);z-index:20;animation:fade .2s}
+.pn{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));z-index:21;max-width:560px;margin:0 auto;animation:up .24s ease-out}
+.pn::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#D5D9CB;margin:0 auto 16px}
+@keyframes up{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:0 auto;max-width:420px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 #toast.show{opacity:1}#toast.err{background:var(--er)}
 .ctr{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:32px;max-width:420px;margin:0 auto}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -125,6 +161,24 @@ function sumArea(rows){
   const s = Object.keys(m).map(u => vn(m[u]) + (u ? ' ' + u : '')).join(' · ');
   return s || '0';
 }
+const IC = {
+  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>',
+  members:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 13.7c2.6.2 4.5 1.9 4.5 4.8"/>',
+  teams:'<path d="M5 21V4"/><path d="M5 5h12l-2 4 2 4H5"/>',
+  fields:'<path d="M12 21V11"/><path d="M12 11c0-4 3-6.5 7-6.5 0 4-2.5 6.5-7 6.5Z"/><path d="M12 15c0-3-2.2-5-5.5-5 0 3 2 5 5.5 5Z"/>',
+  stats:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  me:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.6-3.7 3.6-6 7.5-6s6.9 2.3 7.5 6"/>',
+  admin:'<path d="M12 3 4.5 6v5.5c0 4.5 3 8 7.5 9.5 4.5-1.5 7.5-5 7.5-9.5V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+  login:'<path d="M14 4h5v16h-5"/><path d="M4 12h11"/><path d="m11 8 4 4-4 4"/>',
+  back:'<path d="m14.5 6-6 6 6 6"/>', chev:'<path d="m9.5 6 6 6-6 6"/>',
+  userPlus:'<circle cx="9" cy="8" r="3.4"/><path d="M3 19.5c0-3.2 2.6-5.3 6-5.3s6 2.1 6 5.3"/><path d="M19 8v6M16 11h6"/>',
+  alert:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M12 9v5M12 17.2v.1"/>'
+};
+const ico = (n, z) => '<svg viewBox="0 0 24 24" width="' + (z || 22) + '" height="' + (z || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[n] || '') + '</svg>';
+const AVC = [['#E6F1EA','#1F5C38'],['#FBF1D9','#7A5200'],['#E3ECF6','#1F4E79'],['#F6E4E4','#8A2D2D'],['#ECE6F4','#5A3D86'],['#E2F2F0','#1B6B63']];
+function avStyle(n){ let h = 0; String(n || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); const c = AVC[h % AVC.length]; return 'background:' + c[0] + ';color:' + c[1]; }
+const waves = () => '<svg class="wv" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38Q90 8 200 34T400 26V64H0Z" fill="rgba(255,255,255,.08)"/><path d="M0 50Q110 24 230 46T400 40V64H0Z" fill="rgba(255,255,255,.1)"/></svg>';
+function greet(){ const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; }
 let tt; function toast(m, err){ const t = $('#toast'); t.textContent = m; t.className = 'show' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = '', 3500); }
 function openSheet(html){ const s = $('#sheet'); s.innerHTML = '<div class="bk" data-act="close"></div><div class="pn" role="dialog" aria-modal="true">' + html + '</div>'; s.className = 'open'; }
 function closeSheet(){ const s = $('#sheet'); s.className = ''; s.innerHTML = ''; S.form = null; }
@@ -171,13 +225,12 @@ function onCred(resp){
 function showLogin(msg){
   closeSheet();
   S.token = ''; S.me = null; localStorage.removeItem('htx_tok');
-  $('#app').innerHTML = `<div class="ctr">
-    <div class="av" style="border-radius:16px;background:var(--g);color:#fff;font-size:18px">HTX</div>
-    <h1 style="font-size:26px">Quản lý xã viên</h1>
-    <p class="m" style="font-size:14px;margin:0">HTX NN An Xuân. Đăng nhập bằng tài khoản Google đã được cấp quyền.</p>
+  $('#app').innerHTML = `<div class="login"><div class="hero lh">${waves()}<div class="logo">HTX</div><h1>Quản lý xã viên</h1><div class="m">HTX NN An Xuân</div></div>
+    <div class="lb"><p class="m" style="font-size:14px;margin:0">Đăng nhập bằng tài khoản Google đã được cấp quyền.</p>
     ${msg ? '<p class="er" style="margin:0" role="alert">' + e(msg) + '</p>' : ''}
     <div id="gbtn"></div>
-    <p class="m" style="margin:0">Chỉ tài khoản có trong danh sách Quản trị, Đội trưởng hoặc Cán bộ mới đăng nhập được.</p>${CFG.GUEST ? '<button class="o" data-act="guest">Xem danh sách xã viên (không cần đăng nhập)</button>' : ''}</div>`;
+    ${CFG.GUEST ? '<button class="o" data-act="guest">Xem danh sách xã viên (không cần đăng nhập)</button>' : ''}
+    <p class="m" style="margin:0">Chỉ tài khoản có trong danh sách Quản trị, Đội trưởng hoặc Cán bộ mới đăng nhập được.</p></div></div>`;
   if (gReady) drawBtn();
 }
 function logout(){
@@ -223,7 +276,7 @@ async function boot(){
 /* ---------- khung chung ---------- */
 function hdr(t, o){
   o = o || {};
-  return `<div class="h"><div class="r" style="justify-content:flex-start;min-width:0">${o.back ? '<button class="o" style="padding:0 14px" data-act="back" aria-label="Quay lại">‹</button>' : ''}<h1>${e(t)}</h1></div>${o.right || ''}</div>`;
+  return `<div class="h"><div class="r" style="justify-content:flex-start;min-width:0;gap:10px">${o.back ? '<button class="ib" data-act="back" aria-label="Quay lại">' + ico('back') + '</button>' : ''}<h1>${e(t)}</h1></div>${o.right || ''}</div>`;
 }
 function go(v){ S.hist.push(S.view); S.view = v; S.limit = CFG.PAGE; history.pushState({}, ''); render(); window.scrollTo(0,0); }
 function back(){ S.view = S.hist.pop() || { n:'home' }; render(); }
@@ -244,33 +297,33 @@ function render(){
     case 'log':     h = vLog(); break;
     default:        h = vHome();
   }
-  const tabs = isGuest() ? [['members','Xã viên'],['login','Đăng nhập']] : [['home','Trang chủ'],['members','Xã viên'],['teams','Đội'],['fields','Ruộng đất'],['stats','Thống kê'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản']];
+  const tabs = isGuest() ? [['members','Xã viên','members'],['login','Đăng nhập','login']] : [['home','Trang chủ','home'],['members','Xã viên','members'],['teams','Đội','teams'],['fields','Ruộng đất','fields'],['stats','Thống kê','stats'],['me', isAdmin() ? 'Quản trị' : 'Tài khoản', isAdmin() ? 'admin' : 'me']];
   const act = { member:'members', catalog:'me', log:'me', import:'me' }[v.n] || v.n;
   $('#app').innerHTML = h + '<nav class="n" aria-label="Điều hướng">' + tabs.map(t =>
-    `<button data-act="tab" data-v="${t[0]}"${t[0] === act ? ' class="on" aria-current="page"' : ''}>${t[1]}</button>`).join('') + '</nav>';
+    `<button data-act="tab" data-v="${t[0]}"${t[0] === act ? ' class="on" aria-current="page"' : ''}>${ico(t[2])}<span>${t[1]}</span></button>`).join('') + '</nav>';
 }
 
 /* ---------- Trang chủ ---------- */
+const stat = (i, v, l) => `<div class="c st"><span class="ic">${ico(i, 20)}</span><div class="big">${v}</div><div class="m">${l}</div></div>`;
+const tile = (i, l, a, v) => `<button class="o tile" data-act="${a}"${v ? ` data-v="${v}"` : ''}><span class="ic">${ico(i, 20)}</span><span>${l}</span></button>`;
 function vHome(){
   const active = S.xv.filter(x => x.TRANG_THAI === ST_ACTIVE).length;
   const teams = S.doi.filter(d => d.TRANG_THAI !== ST_STOP).length;
   const miss = S.xv.filter(x => x.TRANG_THAI !== ST_LEFT && missing(x)).length;
+  const xuN = new Set(statRd().map(r => r.TEN_XU_DONG).filter(Boolean)).size;
   const scope = isAdmin() ? 'Toàn quyền quản trị' : isLeader() ? 'Phụ trách: ' + doiName(S.me.doiId) : 'Chỉ xem';
-  return hdr('Xin chào, ' + (S.me.name || 'bạn'), { right:`<span class="tag">${e(ROLE_LABEL[S.me.role])}</span>` }) + `<div class="b">
-    <div class="m">${e(scope)}</div>
-    <div class="g3">
-      <div class="c"><div class="m">Xã viên</div><div class="big">${vn(active)}</div></div>
-      <div class="c"><div class="m">Đội</div><div class="big">${vn(teams)}</div></div>
-      <div class="c"><div class="m">Xứ đồng</div><div class="big">${vn(new Set(statRd().map(r => r.TEN_XU_DONG).filter(Boolean)).size)}</div></div>
-    </div>
-    <div class="c"><div class="m">Tổng diện tích đang canh tác</div><div class="big">${e(sumArea(statRd()))}</div></div>
-    <div class="m" style="font-weight:600">Lối tắt</div>
-    <div class="g2">
-      ${canAddXv() ? '<button class="o" style="min-height:56px" data-act="addXv">Thêm xã viên</button>' : ''}
-      <button class="o" style="min-height:56px" data-act="missList">Hồ sơ còn thiếu (${miss})</button>
-      <button class="o" style="min-height:56px" data-act="tab" data-v="fields">Thống kê giống</button>
-      <button class="o" style="min-height:56px" data-act="tab" data-v="teams">Danh sách đội</button>
-    </div></div>`;
+  return `<div class="hero">${waves()}<div class="r" style="align-items:flex-start;position:relative;z-index:1"><div style="min-width:0"><div class="m">${greet()}</div><h1>${e(S.me.name || 'bạn')}</h1></div><span class="tag">${e(ROLE_LABEL[S.me.role])}</span></div>
+      <div class="m" style="margin-top:6px;position:relative;z-index:1">${e(scope)}</div></div>
+    <div class="b pull">
+      <div class="g3">${stat('members', vn(active), 'Xã viên')}${stat('teams', vn(teams), 'Đội')}${stat('fields', vn(xuN), 'Xứ đồng')}</div>
+      <div class="c r"><div><div class="m">Tổng diện tích đang canh tác</div><div class="big">${e(sumArea(statRd()))}</div></div><span class="ic gold">${ico('fields', 22)}</span></div>
+      <div class="sec">Lối tắt</div>
+      <div class="g2">
+        ${canAddXv() ? tile('userPlus', 'Thêm xã viên', 'addXv') : ''}
+        ${tile('alert', 'Hồ sơ còn thiếu (' + miss + ')', 'missList')}
+        ${tile('stats', 'Thống kê giống', 'tab', 'fields')}
+        ${tile('teams', 'Danh sách đội', 'tab', 'teams')}
+      </div></div>`;
 }
 
 /* ---------- Xã viên ---------- */
@@ -286,10 +339,12 @@ function listHtml(){
   if (!rows.length) return '<div class="c m">Không có xã viên phù hợp.</div>';
   return `<div class="m">${vn(rows.length)} xã viên</div>` + show.map(x => `
     <button class="c card r" data-act="open" data-id="${e(x.ID)}">
-      <span><b>${e(x.HO_TEN)}</b><br><span class="m">${e(x.ID)} · ${e(doiName(x.DOI_ID))}${!isGuest() && x.SO_DIEN_THOAI ? ' · ' + e(x.SO_DIEN_THOAI) : ''}</span></span>
+      <span class="av" style="${avStyle(x.HO_TEN)}">${e(initials(x.HO_TEN))}</span>
+      <span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(x.HO_TEN)}</b><span class="m">${e(x.ID)} · ${e(doiName(x.DOI_ID))}${!isGuest() && x.SO_DIEN_THOAI ? ' · ' + e(x.SO_DIEN_THOAI) : ''}</span></span>
       <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
         <span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI || '—')}</span>
-        ${!isGuest() && x.TRANG_THAI !== ST_LEFT && missing(x) ? '<span class="tag w">Thiếu hồ sơ</span>' : ''}</span></button>`).join('')
+        ${!isGuest() && x.TRANG_THAI !== ST_LEFT && missing(x) ? '<span class="tag w">Thiếu hồ sơ</span>' : ''}</span>
+      <span class="chev">${ico('chev', 18)}</span></button>`).join('')
     + (rows.length > show.length ? `<button class="o" data-act="more">Xem thêm (${vn(rows.length - show.length)})</button>` : '');
 }
 function vMembers(){
@@ -328,7 +383,7 @@ function vMember(){
       (can ? `<button class="p" data-act="addRd" data-id="${e(x.ID)}">+ Thêm ruộng đất</button>` : '');
   }
   return hdr(x.HO_TEN, { back:1, right: can ? `<button class="o" data-act="editXv" data-id="${e(x.ID)}">Sửa</button>` : '' }) + `<div class="b">
-    <div class="c r" style="justify-content:flex-start;gap:14px"><div class="av">${e(initials(x.HO_TEN))}</div>
+    <div class="c r" style="justify-content:flex-start;gap:14px"><div class="av lg" style="${avStyle(x.HO_TEN)}">${e(initials(x.HO_TEN))}</div>
       <div><b>${e(x.ID)}</b><div class="m">${e(doiName(x.DOI_ID))} · tham gia ${e(fdate(x.NGAY_THAM_GIA)) || '—'}</div><span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI)}</span></div></div>
     <div class="tabs" role="tablist"><button class="${S.tab === 'info' ? 'on' : ''}" data-act="subtab" data-v="info">Thông tin</button><button class="${S.tab === 'rd' ? 'on' : ''}" data-act="subtab" data-v="rd">Ruộng đất (${rows.length})</button></div>
     ${body}</div>`;
@@ -426,8 +481,8 @@ function vLog(){
 }
 
 /* ---------- biểu mẫu ---------- */
-function form(title, fields, vals, onSave){
-  S.form = { fields, vals, onSave };
+function form(title, fields, vals, onSave, validate){
+  S.form = { fields, vals, onSave, validate };
   const ctl = f => {
     const v = vals[f.k] == null ? '' : vals[f.k], id = 'f_' + f.k, dis = f.dis ? ' disabled' : '';
     if (f.t === 'select') {
@@ -438,7 +493,7 @@ function form(title, fields, vals, onSave){
     return `<input id="${id}" type="${f.t || 'text'}" value="${e(v)}"${f.t === 'number' ? ' inputmode="decimal" step="any" min="0"' : ''}${f.im ? ' inputmode="' + f.im + '"' : ''}${dis} autocomplete="off">`;
   };
   openSheet(`<h1 style="margin-bottom:14px">${e(title)}</h1><form id="frm" novalidate>${fields.map(f =>
-    `<label class="f"><span>${e(f.label)}${f.req ? ' *' : ''}</span>${ctl(f)}</label>`).join('')}
+    `<label class="f"><span>${e(f.label)}${f.req ? ' *' : ''}</span>${ctl(f)}${f.hint ? `<em class="hint">${e(f.hint)}</em>` : ''}</label>`).join('')}
     <p id="ferr" class="er" role="alert" style="margin:0 0 8px"></p>
     <div class="g2"><button type="button" class="o" data-act="close">Hủy</button><button id="fsave" type="submit" class="p">Lưu</button></div></form>`);
 }
@@ -454,6 +509,7 @@ document.addEventListener('submit', async ev => {
     if (String(v) !== String(old)) diff[f.k] = v;
     if (f.req && v === '' && !bad) bad = f.label + ' không được để trống';
   });
+  if (!bad && F.validate) bad = F.validate(all, diff);
   if (bad) { $('#ferr').textContent = bad; return; }
   const btn = $('#fsave'); btn.disabled = true; btn.textContent = 'Đang lưu…';
   try { await F.onSave(all, diff); closeSheet(); }
@@ -470,10 +526,23 @@ function xvFields(edit, x){
     .concat(edit ? [{ k:'TRANG_THAI', label:'Trạng thái', t:'select', o:stOpts, req:1 }] : [])
     .concat([{ k:'GHI_CHU', label:'Ghi chú', t:'textarea' }]);
 }
+// Loại giống và số lượng giống: nhập đủ cả hai, hoặc để trống cả hai (số lượng 0 coi như trống)
+function giongError(g, q){
+  g = String(g == null ? '' : g).trim();
+  const n = (q === '' || q == null) ? 0 : Number(q);
+  if (!isFinite(n) || n < 0) return 'Số lượng giống không hợp lệ';
+  if (n > 0 && !g) return 'Đã nhập số lượng giống thì phải chọn loại giống';
+  if (g && !(n > 0)) return 'Đã chọn loại giống thì phải nhập số lượng giống lớn hơn 0';
+  return '';
+}
+function rdCheck(all, diff, isNew){
+  if (!isNew && !('LOAI_GIONG' in diff) && !('SO_LUONG_GIONG' in diff)) return '';
+  return giongError(all.LOAI_GIONG, all.SO_LUONG_GIONG);
+}
 function rdFields(){
   return [{ k:'TEN_XU_DONG', label:'Xứ đồng', t:'select', o:cat('XU_DONG'), req:1 },
     { k:'DOI_ID', label:'Đội làm ruộng', t:'select', o:S.doi.map(d => [d.ID, d.TEN_DOI]) },
-    { k:'LOAI_GIONG', label:'Loại giống', t:'select', o:cat('GIONG') }, { k:'SO_LUONG_GIONG', label:'Số lượng giống', t:'number' },
+    { k:'LOAI_GIONG', label:'Loại giống', t:'select', o:cat('GIONG'), hint:'Nhập đủ cả loại giống và số lượng giống, hoặc để trống cả hai.' }, { k:'SO_LUONG_GIONG', label:'Số lượng giống', t:'number' },
     { k:'DIEN_TICH', label:'Diện tích (ha)', t:'number', req:1 },
     { k:'CHIEU_DAI', label:'Chiều dài (tham khảo)', t:'number' }, { k:'CHIEU_RONG', label:'Chiều rộng (tham khảo)', t:'number' },
     { k:'TRANG_THAI', label:'Trạng thái', t:'select', o:cat('TRANG_THAI_RUONG'), req:1 }, { k:'GHI_CHU', label:'Ghi chú', t:'textarea' }];
@@ -571,7 +640,7 @@ async function importFile(file){
       if (cols.name != null && cols.xu != null) { hr = r; col = cols; }
     }
     if (!hr) throw new Error('Không tìm thấy dòng tiêu đề có cột "Họ và tên" và "Tên xứ đồng". Hãy dùng đúng cấu trúc file xuất từ app (bấm "Tải file mẫu").');
-    const members = [], issues = []; let cur = null;
+    const members = [], issues = []; let cur = null, droppedN = 0;
     for (let r = hr + 1; r <= ws.rowCount; r++) {
       const row = ws.getRow(r), v = {};
       Object.keys(col).forEach(k => { v[k] = cellText(row.getCell(col[k])); });
@@ -594,7 +663,13 @@ async function importFile(file){
         if (!xu) { issues.push({ lv:'err', msg:`Dòng ${r} (${cur.HO_TEN}): thiếu tên xứ đồng, bỏ qua dòng ruộng này` }); continue; }
         if (dt.bad || rong.bad || dai.bad || sl.bad) { issues.push({ lv:'err', msg:`Dòng ${r} (${cur.HO_TEN}): có ô số không hợp lệ, bỏ qua dòng ruộng này` }); continue; }
         if (dt.v == null) issues.push({ lv:'warn', msg:`Dòng ${r} (${cur.HO_TEN}): xứ đồng ${xu} chưa có diện tích` });
-        cur.rd.push({ TEN_XU_DONG:xu, DIEN_TICH:dt.v, CHIEU_RONG:rong.v, CHIEU_DAI:dai.v, LOAI_GIONG:clean(v.giong), SO_LUONG_GIONG:sl.v });
+        let giong = clean(v.giong), slv = sl.v;
+        if (giongError(giong, slv)) {
+          droppedN++;
+          issues.push({ lv:'warn', msg:`Dòng ${r} (${cur.HO_TEN}): xứ đồng ${xu} có ${giong ? 'giống "' + giong + '"' : 'số lượng giống ' + slv} nhưng thiếu ${giong ? 'số lượng giống' : 'loại giống'}; đã nhập xứ đồng và diện tích, bỏ trống giống và số lượng giống` });
+          giong = ''; slv = null;
+        }
+        cur.rd.push({ TEN_XU_DONG:xu, DIEN_TICH:dt.v, CHIEU_RONG:rong.v, CHIEU_DAI:dai.v, LOAI_GIONG:giong, SO_LUONG_GIONG:slv });
       }
     }
     const existing = new Set(S.xv.map(impKey)), inFile = new Set();
@@ -610,7 +685,7 @@ async function importFile(file){
       newDoi: fresh(ok.map(m => m.DOI_TEN), S.doi.map(d => d.TEN_DOI)),
       newXu: fresh(rds.map(r => r.TEN_XU_DONG), catRows('XU_DONG').map(r => r.GIA_TRI)),
       newGiong: fresh(rds.map(r => r.LOAI_GIONG), catRows('GIONG').map(r => r.GIA_TRI)),
-      rdCount: rds.length };
+      rdCount: rds.length, dropped: droppedN };
   } catch (err) { S.imp = { error:err.message }; }
   impPaint();
 }
@@ -640,6 +715,7 @@ function impHtml(){
       <div class="kv"><span class="m">Bỏ qua: trùng trong file</span><span>${vn(sk('Trùng trong file'))}</span></div>
       <div class="kv"><span class="m">Bỏ qua: thiếu đội</span><span>${vn(sk('Thiếu đội'))}</span></div>
       <div class="kv"><span class="m">Dòng ruộng đất sẽ nhập</span><span>${vn(I.rdCount)}</span></div>
+      ${I.dropped ? `<div class="kv"><span class="m">Ruộng bỏ trống giống (thiếu 1 trong 2)</span><span>${vn(I.dropped)}</span></div>` : ''}
       <div class="kv"><span class="m">Lỗi / cảnh báo</span><span>${errN} / ${warnN}</span></div></div>
       ${list('Đội mới sẽ tạo', I.newDoi)}${list('Xứ đồng mới sẽ thêm vào danh mục', I.newXu)}${list('Giống mới sẽ thêm vào danh mục', I.newGiong)}
       ${list('Chi tiết lỗi và cảnh báo', I.issues.map(i => (i.lv === 'err' ? 'Lỗi: ' : 'Cảnh báo: ') + i.msg))}
@@ -794,14 +870,14 @@ const ACT = {
     const x = xvById(d.id), v = { DOI_ID:x.DOI_ID, TRANG_THAI:(cat('TRANG_THAI_RUONG')[0] || [''])[0] };
     form('Thêm ruộng đất cho ' + x.HO_TEN, rdFields(), v, async all => {
       await api('create', { table:'RuongDat', data:Object.assign({ XA_VIEN_ID:x.ID, DON_VI:'ha', DOI_ID:x.DOI_ID }, all) }); await reload('RuongDat'); S.tab = 'rd'; render(); toast('Đã thêm ruộng đất');
-    });
+    }, (all, diff) => rdCheck(all, diff, true));
   },
   editRd(d){
     const r = S.rd.find(r => r.ID === d.id);
     form('Sửa ruộng đất', rdFields(), r, async (all, diff) => {
       if (!Object.keys(diff).length) return;
       await api('update', { table:'RuongDat', id:r.ID, data:diff }); await reload('RuongDat'); render(); toast('Đã lưu');
-    });
+    }, (all, diff) => rdCheck(all, diff, false));
   },
   async catAdd(){
     const v = $('#newv').value.trim(); if (!v) return;
