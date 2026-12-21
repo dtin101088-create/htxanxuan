@@ -185,7 +185,7 @@ async function startGuest(){
     try { j = await (await fetch(CFG.API, { method:'POST', body: JSON.stringify({ action:'guestList' }) })).json(); }
     catch (x) { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
     if (!j.ok) throw new Error(j.error);
-    S.xv = j.data.xv.sort((a, b) => String(a.HO_TEN).localeCompare(String(b.HO_TEN), 'vi')); S.doi = j.data.doi;
+    S.xv = j.data.xv.sort((a, b) => String(a.HO_TEN).localeCompare(String(b.HO_TEN), 'vi')); S.doi = j.data.doi; S.rd = j.data.rd || [];
     S.view = { n:'members' }; render();
   } catch (err) {
     $('#app').innerHTML = `<div class="ctr"><p class="er" role="alert">${e(err.message)}</p>
@@ -274,7 +274,7 @@ function listHtml(){
   if (!rows.length) return '<div class="c m">Không có xã viên phù hợp.</div>';
   return `<div class="m">${vn(rows.length)} xã viên</div>` + show.map(x => `
     <button class="c card r" data-act="open" data-id="${e(x.ID)}">
-      <span><b>${e(x.HO_TEN)}</b><br><span class="m">${e(x.ID)} · ${e(doiName(x.DOI_ID))}${x.SO_DIEN_THOAI ? ' · ' + e(x.SO_DIEN_THOAI) : ''}</span></span>
+      <span><b>${e(x.HO_TEN)}</b><br><span class="m">${e(x.ID)} · ${e(doiName(x.DOI_ID))}${!isGuest() && x.SO_DIEN_THOAI ? ' · ' + e(x.SO_DIEN_THOAI) : ''}</span></span>
       <span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
         <span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI || '—')}</span>
         ${!isGuest() && x.TRANG_THAI !== ST_LEFT && missing(x) ? '<span class="tag w">Thiếu hồ sơ</span>' : ''}</span></button>`).join('')
@@ -297,18 +297,14 @@ function vMembers(){
 function vMember(){
   const x = xvById(S.view.id);
   if (!x) return hdr('Không tìm thấy', { back:1 });
-  if (isGuest()) return hdr(x.HO_TEN, { back:1 }) + `<div class="b">
-    <div class="c r" style="justify-content:flex-start;gap:14px"><div class="av">${e(initials(x.HO_TEN))}</div><div><b>${e(x.HO_TEN)}</b><div class="m">${e(x.ID)}</div></div></div>
-    <div class="c"><div class="kv"><span class="m">Đội</span><span>${e(doiName(x.DOI_ID))}</span></div>
-      <div class="kv"><span class="m">Trạng thái</span><span>${e(x.TRANG_THAI) || '—'}</span></div></div>
-    <div class="m">Đăng nhập để xem thêm thông tin.</div></div>`;
   const can = canEditXv(x), rows = S.rd.filter(r => r.XA_VIEN_ID === x.ID);
   const kv = (l, v) => `<div class="kv"><span class="m">${l}</span><span>${e(v) || '—'}</span></div>`;
   let body;
   if (S.tab === 'info') {
     body = `<div class="c">${kv('Họ tên', x.HO_TEN)}${kv('Ngày sinh', fdate(x.NGAY_SINH))}${kv('Giới tính', x.GIOI_TINH)}${kv('CCCD', x.CCCD)}${kv('Địa chỉ', x.DIA_CHI)}
-      <div class="kv"><span class="m">Điện thoại</span><span>${x.SO_DIEN_THOAI ? `<a href="tel:${e(x.SO_DIEN_THOAI)}">${e(x.SO_DIEN_THOAI)}</a>` : '—'}</span></div>
-      ${kv('Đội', doiName(x.DOI_ID))}${kv('Ngày tham gia', fdate(x.NGAY_THAM_GIA))}${kv('Ghi chú', x.GHI_CHU)}</div>
+      <div class="kv"><span class="m">Điện thoại</span><span>${x.SO_DIEN_THOAI ? (isGuest() ? e(x.SO_DIEN_THOAI) : `<a href="tel:${e(x.SO_DIEN_THOAI)}">${e(x.SO_DIEN_THOAI)}</a>`) : '—'}</span></div>
+      ${kv('Đội', doiName(x.DOI_ID))}${kv('Ngày tham gia', fdate(x.NGAY_THAM_GIA))}${isGuest() ? '' : kv('Ghi chú', x.GHI_CHU)}</div>
+      ${isGuest() ? '<div class="m">CCCD và số điện thoại được che. Đăng nhập để xem đầy đủ.</div>' : ''}
       ${can && x.TRANG_THAI !== ST_LEFT ? `<button class="o er" data-act="leaveXv" data-id="${e(x.ID)}">Bớt khỏi HTX</button>` : ''}`;
   } else {
     const act = rows.filter(r => r.TRANG_THAI !== ST_STOP);
