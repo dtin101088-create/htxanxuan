@@ -1,5 +1,5 @@
 // Service worker: lưu khung ứng dụng để mở nhanh; dữ liệu luôn lấy từ máy chủ (không lưu API).
-const V = 'htx-v13';
+const V = 'htx-v14';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

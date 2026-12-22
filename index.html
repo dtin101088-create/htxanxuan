@@ -229,7 +229,7 @@ function showLogin(msg){
     <div class="lb"><p class="m" style="font-size:14px;margin:0">Đăng nhập bằng tài khoản Google đã được cấp quyền.</p>
     ${msg ? '<p class="er" style="margin:0" role="alert">' + e(msg) + '</p>' : ''}
     <div id="gbtn"></div>
-    ${CFG.GUEST ? '<button class="o" data-act="guest">Xem danh sách xã viên (không cần đăng nhập)</button>' : ''}
+    ${CFG.GUEST ? '<button class="o" data-act="guest">Bà con xem bằng mã của HTX</button>' : ''}
     <p class="m" style="margin:0">Chỉ tài khoản có trong danh sách Quản trị, Đội trưởng hoặc Cán bộ mới đăng nhập được.</p></div></div>`;
   if (gReady) drawBtn();
 }
@@ -240,19 +240,30 @@ function logout(){
 }
 
 /* ---------- chế độ khách ---------- */
+function askCode(msg){
+  $('#app').innerHTML = `<div class="ctr"><b>Nhập mã xem của HTX</b><p class="m" style="margin:0">Chỉ cần nhập một lần trên máy này.</p>
+    ${msg ? '<p class="er" role="alert">' + e(msg) + '</p>' : ''}
+    <input id="maXem" type="text" aria-label="Mã xem" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="p" data-act="saveCode">Vào xem</button><button class="o" data-act="tab" data-v="login">Đăng nhập</button></div>`;
+}
 async function startGuest(){
   closeSheet();
   S.token = ''; S.me = { role:'KHACH', name:'Khách', email:'', doiId:'' };
-  S.rd = []; S.dm = []; S.hist = []; S.q = ''; S.fDoi = ''; S.fSt = ''; S.fMiss = false; S.limit = CFG.PAGE;
+  S.xv = []; S.rd = []; S.dm = []; S.hist = []; S.q = ''; S.fDoi = ''; S.fSt = ''; S.fMiss = false; S.limit = CFG.PAGE;
+  let code = '';
+  try { code = localStorage.getItem('htx_ma') || ''; } catch (x) {}
+  code = S.code || code;
+  if (!code) { askCode(); return; }
   $('#app').innerHTML = '<div class="ctr"><p class="m" style="font-size:14px" role="status">Đang tải danh sách…</p></div>';
   try {
     let j;
-    try { j = await (await fetch(CFG.API, { method:'POST', body: JSON.stringify({ action:'guestList' }) })).json(); }
+    try { j = await (await fetch(CFG.API, { method:'POST', body: JSON.stringify({ action:'guestList', code }) })).json(); }
     catch (x) { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
     if (!j.ok) throw new Error(j.error);
     S.xv = j.data.xv.sort((a, b) => String(a.HO_TEN).localeCompare(String(b.HO_TEN), 'vi')); S.doi = j.data.doi; S.rd = j.data.rd || [];
     S.view = { n:'members' }; render();
   } catch (err) {
+    if (/mã xem/i.test(err.message)) { S.code = ''; try { localStorage.removeItem('htx_ma'); } catch (x) {} askCode(err.message); return; }
     $('#app').innerHTML = `<div class="ctr"><p class="er" role="alert">${e(err.message)}</p>
       <button class="p" data-act="guest">Thử lại</button><button class="o" data-act="tab" data-v="login">Đăng nhập</button></div>`;
   }
@@ -368,10 +379,9 @@ function vMember(){
   const kv = (l, v) => `<div class="kv"><span class="m">${l}</span><span>${e(v) || '—'}</span></div>`;
   let body;
   if (S.tab === 'info') {
-    body = `<div class="c">${kv('Họ tên', x.HO_TEN)}${kv('Ngày sinh', fdate(x.NGAY_SINH))}${kv('Giới tính', x.GIOI_TINH)}${kv('CCCD', x.CCCD)}${kv('Địa chỉ', x.DIA_CHI)}
+    body = isGuest() ? `<div class="c">${kv('Họ tên', x.HO_TEN)}${kv('Đội', doiName(x.DOI_ID))}</div>` : `<div class="c">${kv('Họ tên', x.HO_TEN)}${kv('Ngày sinh', fdate(x.NGAY_SINH))}${kv('Giới tính', x.GIOI_TINH)}${kv('CCCD', x.CCCD)}${kv('Địa chỉ', x.DIA_CHI)}
       <div class="kv"><span class="m">Điện thoại</span><span>${x.SO_DIEN_THOAI ? (isGuest() ? e(x.SO_DIEN_THOAI) : `<a href="tel:${e(x.SO_DIEN_THOAI)}">${e(x.SO_DIEN_THOAI)}</a>`) : '—'}</span></div>
       ${kv('Đội', doiName(x.DOI_ID))}${kv('Ngày tham gia', fdate(x.NGAY_THAM_GIA))}${isGuest() ? '' : kv('Ghi chú', x.GHI_CHU)}</div>
-      ${isGuest() ? '<div class="m">CCCD và số điện thoại được che. Đăng nhập để xem đầy đủ.</div>' : ''}
       ${can && x.TRANG_THAI !== ST_LEFT ? `<button class="o er" data-act="leaveXv" data-id="${e(x.ID)}">Bớt khỏi HTX</button>` : ''}`;
   } else {
     const act = rows.filter(r => r.TRANG_THAI !== ST_STOP);
@@ -385,7 +395,7 @@ function vMember(){
   }
   return hdr(x.HO_TEN, { back:1, right: can ? `<button class="o" data-act="editXv" data-id="${e(x.ID)}">Sửa</button>` : '' }) + `<div class="b">
     <div class="c r" style="justify-content:flex-start;gap:14px"><div class="av lg" style="${avStyle(x.HO_TEN)}">${e(initials(x.HO_TEN))}</div>
-      <div><b>${e(x.ID)}</b><div class="m">${e(doiName(x.DOI_ID))} · tham gia ${e(fdate(x.NGAY_THAM_GIA)) || '—'}</div><span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI)}</span></div></div>
+      <div><b>${e(x.ID)}</b><div class="m">${e(doiName(x.DOI_ID))} ${isGuest() ? '' : '· tham gia ' + (e(fdate(x.NGAY_THAM_GIA)) || '—')}</div><span class="tag${x.TRANG_THAI === ST_ACTIVE ? '' : ' w'}">${e(x.TRANG_THAI)}</span></div></div>
     <div class="tabs" role="tablist"><button class="${S.tab === 'info' ? 'on' : ''}" data-act="subtab" data-v="info">Thông tin</button><button class="${S.tab === 'rd' ? 'on' : ''}" data-act="subtab" data-v="rd">Ruộng đất (${rows.length})</button></div>
     ${body}</div>`;
 }
@@ -844,6 +854,7 @@ const ACT = {
   impRun(){ runImport(); },
   async impTemplate(){ try { await impTemplate(); } catch (err) { toast(err.message, 1); } },
   guest(){ startGuest(); },
+  saveCode(){ const v = $('#maXem').value.trim(); if (!v) return; S.code = v; try { localStorage.setItem('htx_ma', v); } catch (x) {} startGuest(); },
   async export(d, btn){
     btn.disabled = true; const t = btn.textContent; btn.textContent = 'Đang xuất…';
     try { await exportXlsx(); } catch (err) { toast(err.message, 1); }
